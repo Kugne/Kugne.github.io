@@ -411,8 +411,8 @@ details ul { margin: 4px 0; padding-left: 20px; }
     const f = (cond, v, txt) => { if (cond) { pa += v; if (R) R.push("+" + v + " " + txt); } };
     f(charge && aSpe(a, "thrust"), 1, "Thrust (en charge)");
     // 3.6.1 : contre la cible valide la plus proche (toujours le cas en duel)
-    f(aRegle(att, "enhancedhavocbound") || aRegle(att, "havocbound"), 1, "Havocbound");
-    f(aRegle(att, "enhancedpiercingwarrior") || aRegle(att, "piercingwarrior"), 1, "Piercing Warrior");
+    f(aRegle(att, "enhancedhavocbound") || (aRegle(att, "havocbound") && !ctx.pasPlusProche), 1, "Havocbound");
+    f(aRegle(att, "enhancedpiercingwarrior") || (aRegle(att, "piercingwarrior") && !ctx.pasPlusProche), 1, "Piercing Warrior");
     f(charge && aRegle(att, "piercingcharge"), 1, "Piercing Charge");
     f(tir && ctx.distance > 9 && aRegle(att, "piercingmarksman"), 1, "Piercing Marksman");
     const gros = cible.tough >= 3;
@@ -452,7 +452,7 @@ details ul { margin: 4px 0; padding-left: 20px; }
     if (tir && ctx.distance > 9 && (aRegle(att, "relentless") || aSpe(a, "relentless"))) bonus6++;
     for (const k of ["devout", "ferocious", "brutal"]) if (aRegle(att, k) && (ln || aRegle(att, "enhanced" + k))) bonus6++;
     // GF 3.6.1 : en tirant sur la cible valide la plus proche (toujours le cas en duel), un 6 donne une touche en plus
-    if (tir) for (const k of ["targetingvisor", "brutalgunner"]) if (aRegle(att, k) || aRegle(att, "enhanced" + k)) bonus6++;
+    if (tir) for (const k of ["targetingvisor", "brutalgunner"]) if (aRegle(att, "enhanced" + k) || (aRegle(att, k) && !ctx.pasPlusProche)) bonus6++;
     // Attaques en plus sur un 6 (ou 5-6 avec Enhanced)
     let seuilExtra = 7;
     for (const k of ["bloodborn", "clanwarrior", "primal", "predator"]) if (aRegle(att, k)) seuilExtra = Math.min(seuilExtra, aRegle(att, "enhanced" + k) ? 5 : 6);
@@ -523,7 +523,7 @@ details ul { margin: 4px 0; padding-left: 20px; }
     r6(aSpe(a, "reap") && etatCible(cible, ctx), 4, "Reap");   // 3.6.1 : relance des 4-6 (avant 5-6)
     let plus1 = 0; const noms1 = [];
     if (aSpe(a, "shred")) { plus1++; noms1.push("Shred"); }
-    for (const k of ["warbound", "infected", "violent"]) if (aRegle(att, k) && (k !== "infected" || ln || aRegle(att, "enhanced" + k))) { plus1++; noms1.push(nomRegle(att, k)); }   // 3.6.1 : Warbound et Violent contre la cible la plus proche
+    for (const k of ["warbound", "infected", "violent"]) if (aRegle(att, k) && (aRegle(att, "enhanced" + k) || (k === "infected" ? ln : !ctx.pasPlusProche))) { plus1++; noms1.push(nomRegle(att, k)); }   // 3.6.1 : Warbound et Violent contre la cible la plus proche
     return { bonusDef, reduction, nomRed, relance, nomRel, plus1, noms1, scourge: aSpe(a, "scourge"), deadly: valSpe(a, "deadly"), ign: seuilIgnorer(cible, a, ctx) };
   }
 
@@ -954,7 +954,7 @@ details ul { margin: 4px 0; padding-left: 20px; }
     if (charge && (aRegle(att, "furious") || aSpe(a, "furious"))) bonus.push("Furious");
     if (tir && ctx.distance > 9 && (aRegle(att, "relentless") || aSpe(a, "relentless"))) bonus.push("Relentless");
     for (const k of ["devout", "ferocious", "brutal"]) if (aRegle(att, k) && (ln || aRegle(att, "enhanced" + k))) bonus.push(nomRegle(att, k));
-    if (tir) for (const k of ["targetingvisor", "brutalgunner"]) if (aRegle(att, k) || aRegle(att, "enhanced" + k)) bonus.push(nomRegle(att, aRegle(att, k) ? k : "enhanced" + k));
+    if (tir) for (const k of ["targetingvisor", "brutalgunner"]) if (aRegle(att, "enhanced" + k) || (aRegle(att, k) && !ctx.pasPlusProche)) bonus.push(nomRegle(att, aRegle(att, k) ? k : "enhanced" + k));
     const six = fatigue ? 0 : Teff / 6;
     const touchesBase = Teff * p, touchesBonus = six * bonus.length;
     const pa6 = aSpe(a, "shatter") ? 3 : aSpe(a, "rending") ? 4 : aSpe(a, "fracture") ? 2 : 0;
@@ -2162,10 +2162,10 @@ const nomFac = (id) => (D.factions[id] || {}).nom || id;
 const DUEL = { S: { fac: "havoc-brothers", sort: 0, jetons: 0, amp: false, contre: 0, benef: -1, phase: "tir" }, A: null, B: null, phase: "tir", distance: 12, charge: 6 };
 // Contexte d'une attaque : l'état et le couvert sont ceux de chaque unité (attaquant, cible), pas un réglage global
 function ctxDuel(att, cib) {
-  if (DUEL.phase === "tir") return { phase: "tir", distance: DUEL.distance, couvert: !!cib.couvert, cibleEtat: cib.etat || "normal", cibleABouge: !!cib.bouge };
-  return { phase: "melee", distance: DUEL.charge, attaquantFatigue: att.etat === "fatigue", cibleEtat: cib.etat || "normal", cibleABouge: !!cib.bouge };
+  if (DUEL.phase === "tir") return { phase: "tir", distance: DUEL.distance, couvert: !!cib.couvert, cibleEtat: cib.etat || "normal", cibleABouge: !!cib.bouge, pasPlusProche: !!att.pasProche };
+  return { phase: "melee", distance: DUEL.charge, attaquantFatigue: att.etat === "fatigue", cibleEtat: cib.etat || "normal", cibleABouge: !!cib.bouge, pasPlusProche: !!att.pasProche };
 }
-function nouveauCote(fac, idx) { return { fac, idx: +idx || 0, combine: false, sel: {}, heros: -1, selH: {}, sort: -1, jetons: 0, amp: false, contre: 0, etat: "normal", couvert: false, bouge: false }; }
+function nouveauCote(fac, idx) { return { fac, idx: +idx || 0, combine: false, sel: {}, heros: -1, selH: {}, sort: -1, jetons: 0, amp: false, contre: 0, etat: "normal", couvert: false, bouge: false, pasProche: false }; }
 function factionsTriees() { return D.index.slice().sort((a, b) => a.nom.localeCompare(b.nom, "fr")); }
 function selections(sel) { return Object.entries(sel).filter(([, v]) => v && v.choix >= 0).map(([g, v]) => ({ groupe: +g, choix: v.choix, quantite: v.quantite || 1 })); }
 function uniteDe(cote) {
@@ -2221,7 +2221,8 @@ function panneauCote(lettre) {
   if (donnee.taille > 1 && !donnee.generique) h += `<div class="champ"><label></label><label style="color:var(--texte);font-size:13.5px"><input type="checkbox" ${cote.combine ? "checked" : ""} onchange="DUEL.${lettre}.combine=this.checked;dessinerDuel()"> unité combinée (×2, ${donnee.taille * 2} figurines)</label></div>`;
   h += `<div class="champ"><label>État</label><span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><select style="width:auto" onchange="DUEL.${lettre}.etat=this.value;dessinerDuel()" title="Fatigued : a déjà combattu ce round (frappe sur 6 en mêlée). Shaken : doit rester inactive, frappe en riposte comme Fatigued, rate ses tests de moral."><option value="normal">normale</option><option value="fatigue" ${cote.etat === "fatigue" ? "selected" : ""}>Fatigued (a déjà combattu)</option><option value="shaken" ${cote.etat === "shaken" ? "selected" : ""}>Shaken</option></select>
     <label style="color:var(--texte);font-size:13.5px" title="+1 en Defense contre les tirs"><input type="checkbox" ${cote.couvert ? "checked" : ""} onchange="DUEL.${lettre}.couvert=this.checked;dessinerDuel()"> à couvert (contre les tirs)</label>
-    <label style="color:var(--texte);font-size:13.5px" title="Patch 3.6.1 : Shadowborn, Shrouded, Darkborn et les Shrouding ne protègent que si l'unité n'a pas bougé pendant son activation ce round (sauf version Enhanced)"><input type="checkbox" ${cote.bouge ? "checked" : ""} onchange="DUEL.${lettre}.bouge=this.checked;dessinerDuel()"> a bougé ce round</label></span></div>`;
+    <label style="color:var(--texte);font-size:13.5px" title="Patch 3.6.1 : Shadowborn, Shrouded, Darkborn et les Shrouding ne protègent que si l'unité n'a pas bougé pendant son activation ce round (sauf version Enhanced)"><input type="checkbox" ${cote.bouge ? "checked" : ""} onchange="DUEL.${lettre}.bouge=this.checked;dessinerDuel()"> a bougé ce round</label>
+    <label style="color:var(--texte);font-size:13.5px" title="Patch 3.6.1 : Targeting Visor, Havocbound, Warbound, Violent, Piercing Warrior… ne jouent que contre la cible valide la plus proche (sauf version Enhanced)"><input type="checkbox" ${cote.pasProche ? "checked" : ""} onchange="DUEL.${lettre}.pasProche=this.checked;dessinerDuel()"> sa cible n'est pas l'ennemi le plus proche</label></span></div>`;
   h += blocOptions(lettre, "sel", donnee, "Options d'équipement");
   // Héros joint
   if (donnee.taille > 1 && !donnee.regles.includes("Hero")) {
