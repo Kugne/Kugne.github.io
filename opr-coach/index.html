@@ -1136,6 +1136,22 @@ details ul { margin: 4px 0; padding-left: 20px; }
     return r;
   }
   // Applique une liste de sélections [{groupe, choix, quantite}] à une unité de données ; renvoie {unite, cout, alertes}
+  // Tough(X) donné par une option (monture, amélioration) : il s'ajoute au Tough de l'unité (Tough(3) + Tough(12) = Tough(15)),
+  // comme dans Army Forge ; la règle affichée est fusionnée. Retirer l'équipement retire ce Tough.
+  function ajouterRegle(u, rg, signe = 1) {
+    const m = String(rg).match(/^Tough\((\d+)\)$/);
+    if (!m) {
+      if (signe > 0) u.regles.push(rg);
+      else { const i = u.regles.indexOf(rg); if (i >= 0) u.regles.splice(i, 1); }
+      return;
+    }
+    const i = u.regles.findIndex((r) => /^Tough\(\d+\)$/.test(r));
+    const avant = i >= 0 ? +u.regles[i].match(/\d+/)[0] : 0;
+    const total = Math.max(0, avant + signe * +m[1]);
+    if (i >= 0) u.regles.splice(i, 1);
+    if (total > 1) u.regles.push(`Tough(${total})`);
+    u.tough = Math.max(1, total);
+  }
   function appliquerOptions(donnee, selections) {
     const u = JSON.parse(JSON.stringify(donnee));
     u.armes = u.armes.map((a) => Object.assign({}, a));
@@ -1164,7 +1180,7 @@ details ul { margin: 4px 0; padding-left: 20px; }
             const eq = (u.equipements || []).find((e) => singulier(e.nom) === singulier(cible) || singulier(e.nom).startsWith(singulier(cible)) || singulier(cible).startsWith(singulier(e.nom)));
             if (eq) {
               const tous = k == null || kc == null || donnee.taille === 1 || kc * 2 > donnee.taille;
-              if (tous) for (const rg of eq.regles) { const i = u.regles.indexOf(rg); if (i >= 0) u.regles.splice(i, 1); }
+              if (tous) for (const rg of eq.regles) ajouterRegle(u, rg, -1);
               continue;
             }
             // Sinon : objet fourni par une autre option non choisie (ex. remplacer l'arme d'une option)
@@ -1179,7 +1195,7 @@ details ul { margin: 4px 0; padding-left: 20px; }
         }
         if (k == null) k = donnee.taille;
         for (const w of lu.armes) u.armes.push(Object.assign({}, w, { nombre: k }));
-        for (const rg of lu.regles) if (!/^(Sergeant|Musician|Banner)$/i.test(rg)) u.regles.push(rg);
+        for (const rg of lu.regles) if (!/^(Sergeant|Musician|Banner)$/i.test(rg)) ajouterRegle(u, rg);
         cout += ch.cout * (cond.quantite === "choix" ? k : 1);
       } else {
         const q = cond.multiple ? Math.max(1, Math.min(s.quantite || 1, cond.max)) : 1;
@@ -1187,7 +1203,7 @@ details ul { margin: 4px 0; padding-left: 20px; }
         for (const w of lu.armes) u.armes.push(Object.assign({}, w, { nombre: n }));
         for (const rg of lu.regles) {
           if (/^(Sergeant|Musician)$/i.test(rg)) continue;
-          u.regles.push(rg);
+          ajouterRegle(u, rg);
         }
         cout += ch.cout * q;
       }
@@ -1505,7 +1521,8 @@ details ul { margin: 4px 0; padding-left: 20px; }
       if (!m) { if (!derniere || derniere.lu) res.erreurs.push(`Ligne non comprise : « ${l} »`); continue; }
       const regles = [];
       for (const r of decouper(m[7] || "")) { const x = r.replace(/^\d+x\s+/, ""); if (!regles.includes(x)) regles.push(x); }
-      const tough = (regles.map((r) => r.match(/^Tough\((\d+)\)$/)).find(Boolean) || [0, 1])[1];
+      // plusieurs Tough (héros + monture) s'additionnent : Tough(3) + Tough(12) = 15
+      const tough = Math.max(1, regles.reduce((t, r) => { const x = r.match(/^Tough\((\d+)\)$/); return t + (x ? +x[1] : 0); }, 0));
       const donnee = { nom: m[2], taille: +m[3], qualite: +m[4], defense: +m[5], tough: +tough, cout: +m[6], regles, armes: [], options: [], equipements: [] };
       // ligne suivante : les armes
       const suite = lignes[i + 1] || "";
