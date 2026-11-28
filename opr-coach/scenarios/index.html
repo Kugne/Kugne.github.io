@@ -80,10 +80,14 @@ table.t th, table.t td { border-bottom: 1px solid var(--bord); padding: 5px 8px;
 table.t th { color: var(--doux); font-weight: 600; font-size: 12.5px; }
 .biblio { grid-column: 1 / -1; }
 .biblio h2 { margin: 24px 0 6px; }
-.grille-zones { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; }
+.grille-zones { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .carte { background: var(--panneau); border: 1px solid var(--bord); border-radius: 10px; padding: 10px 12px; }
 .carte h4 { margin: 0 0 6px; font-size: 14.5px; }
 .carte p { margin: 6px 0 0; font-size: 13px; color: var(--doux); }
+button.carte { font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; }
+button.carte:hover, button.carte:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-doux); }
+.choix-advanced { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 6px 0 4px; }
+.choix-advanced label { display: flex; flex-direction: column; font-size: 13px; color: var(--doux); gap: 3px; }
 .source { font-size: 12px; color: var(--doux); margin-top: 14px; }
 @media (max-width: 860px) {
   .page { grid-template-columns: 1fr; padding: 14px 16px 50px; }
@@ -113,6 +117,7 @@ table.t th { color: var(--doux); font-weight: 600; font-size: 12.5px; }
   </div>
   <nav class="onglets">
     <a href="#" data-onglet="generateur" class="actif">Générateur</a>
+    <a href="#" data-onglet="choix">Choisir</a>
     <a href="#" data-onglet="biblio">Bibliothèque</a>
   </nav>
 </header>
@@ -335,7 +340,16 @@ table.t th { color: var(--doux); font-weight: 600; font-size: 12.5px; }
     }
     let base = tirerBase(D, f, hasard, verrous);
     if (!base && Object.keys(verrous).length) base = tirerBase(D, f, hasard, {});
-    const r = { graine, base };
+    return ajouterOptions(D, { graine, base }, options, hasard, p, garder);
+  }
+
+  // Choix direct (sans filtre) : un scénario complet, ou une mission et sa zone. Les options cochées sont tirées.
+  function choisir(D, base, options, graine) {
+    return ajouterOptions(D, { graine, base }, options, creerHasard(graine), {}, []);
+  }
+
+  function ajouterOptions(D, r, options, hasard, p, garder) {
+    const base = r.base;
     if (!base) return r;
     const o = options || {};
     if (o.side && o.side.actif) r.side = garder.includes("side") && p.side ? p.side : tirerSideMissions(D, o.side, base, hasard);
@@ -372,7 +386,7 @@ table.t th { color: var(--doux); font-weight: 600; font-size: 12.5px; }
   }
 
   const api = { creerHasard, filtresParDefaut, combinaisons, tirerBase, tirerSideMissions, tirerTerrain, tirerEffets, tirer, plan, encoder, decoder,
-    zonesFiltrees, missionsFiltrees, completsFiltres };
+    zonesFiltrees, missionsFiltrees, completsFiltres, choisir };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else racine.Scenarios = api;
 })(typeof window !== "undefined" ? window : this);
@@ -655,10 +669,32 @@ function htmlFiche() {
   return h;
 }
 
+// ---------- Choix direct ----------
+function carteComplet(s) {
+  return `<button class="carte" data-choisir="${s.id}" title="Ouvrir la fiche de ce scénario"><h4>${s.numero}. ${esc(s.nom)}</h4>${svgPlan(S.plan(D, { complet: s.id }), { petit: true })}<p>${NOMS.score[s.score]} · ${s.rounds} rounds</p></button>`;
+}
+function htmlChoix() {
+  let h = `<div class="biblio"><p class="muet">Pas de hasard ici : touche un scénario pour ouvrir sa fiche. Les options cochées dans le générateur (side-missions, terrain, effets) sont tirées avec.</p>`;
+  for (const src of D.complets.sources)
+    h += `<h2>${esc(src.nom)}</h2><div class="grille-zones">${D.complets.scenarios.filter((s) => s.source === src.id).map(carteComplet).join("")}</div>`;
+  const m = D.missions.missions.find((x) => x.id === etat.choixMission) || D.missions.missions[0];
+  h += `<h2>Advanced Rulebook 3.6</h2><div class="choix-advanced"><label>Mission<select data-choix-mission>${D.missions.types.map((t) => `<optgroup label="${esc(t.nom)}">${D.missions.missions.filter((x) => x.type === t.id).map((x) => `<option value="${x.id}"${x.id === m.id ? " selected" : ""}>${esc(x.nom)}</option>`).join("")}</optgroup>`).join("")}</select></label>`;
+  h += `<label>Déploiement<select data-choix-zone${m.placement_impose ? " disabled" : ""}>${m.placement_impose ? `<option>Placement imposé par la mission</option>` : D.deploiements.familles.map((f) => `<optgroup label="${esc(f.nom)}">${D.deploiements.zones.filter((z) => z.famille === f.id).map((z) => `<option value="${z.id}"${z.id === etat.choixZone ? " selected" : ""}>${z.d6}. ${esc(z.nom)}</option>`).join("")}</optgroup>`).join("")}</select></label>`;
+  h += `<button class="bouton" data-action="ouvrir-advanced">Ouvrir la fiche</button></div>`;
+  return h + `</div>`;
+}
+function choisir(base) {
+  etat.tirage = S.choisir(D, base, etat.options, nouvelleGraine());
+  etat.onglet = "generateur";
+  ecrireAdresse();
+  rendre();
+  window.scrollTo(0, 0);
+}
+
 // ---------- Bibliothèque ----------
 function htmlBiblio() {
   let h = `<div class="biblio">`;
-  h += `<p class="muet">Tout ce que le générateur peut tirer. Données relevées dans l'Advanced Rulebook 3.6.0 et les recueils de scénarios, validées par Adrien.</p>`;
+  h += `<p class="muet">Tout ce que le générateur peut tirer. Touche un scénario complet pour ouvrir sa fiche. Données relevées dans l'Advanced Rulebook 3.6.0 et les recueils de scénarios, validées par Adrien.</p>`;
   h += `<h2>Zones de déploiement (18)</h2>`;
   for (const f of D.deploiements.familles) {
     h += `<h3>${esc(f.nom)} <span class="muet" style="font-weight:400;font-size:14px">${esc(f.texte)}</span></h3><div class="grille-zones">` +
@@ -669,7 +705,7 @@ function htmlBiblio() {
     D.missions.missions.map((m) => `<tr><td>${NOMS.type[m.type]}</td><td>${m.d6}</td><td><b>${esc(m.nom)}</b>${m.placement_impose ? "<br><span class='muet'>placement imposé</span>" : ""}</td><td>${esc(m.objectifs)}</td><td>${m.rounds}</td><td>${esc(m.victoire)}</td></tr>`).join("") + `</table>`;
   for (const src of D.complets.sources) {
     h += `<h2>${esc(src.nom)}</h2><p class="muet">${esc(src.texte)}</p><div class="grille-zones">` +
-      D.complets.scenarios.filter((s) => s.source === src.id).map((s) => `<div class="carte"><h4>${s.numero}. ${esc(s.nom)}</h4>${svgPlan(S.plan(D, { complet: s.id }), { petit: true })}<p>${NOMS.score[s.score]} · ${s.rounds} rounds</p></div>`).join("") + `</div>`;
+      D.complets.scenarios.filter((s) => s.source === src.id).map(carteComplet).join("") + `</div>`;
   }
   h += `<h2>Side-missions (36)</h2><table class="t"><tr><th>Catégorie</th>${[1, 2, 3, 4, 5, 6].map((i) => `<th>${i}</th>`).join("")}</tr>` +
     D.sideMissions.categories.map((c) => `<tr><td><b>${c.d6}. ${esc(c.nom)}</b></td>${c.missions.map((m) => `<td><b>${esc(m.nom)}</b><br>${esc(m.texte)}</td>`).join("")}</tr>`).join("") + `</table>`;
@@ -685,7 +721,7 @@ function htmlBiblio() {
 // ---------- Rendu et actions ----------
 function rendre() {
   document.querySelectorAll(".onglets a").forEach((a) => a.classList.toggle("actif", a.dataset.onglet === etat.onglet));
-  document.getElementById("page").innerHTML = etat.onglet === "biblio" ? htmlBiblio() : htmlFiltres() + `<section>${htmlFiche()}</section>`;
+  document.getElementById("page").innerHTML = etat.onglet === "biblio" ? htmlBiblio() : etat.onglet === "choix" ? htmlChoix() : htmlFiltres() + `<section>${htmlFiche()}</section>`;
 }
 function nouvelleGraine() { return 1 + Math.floor(Math.random() * 2147483646); }
 function tirer(garder) {
@@ -711,13 +747,16 @@ document.addEventListener("change", (e) => {
     if (el.checked) l.push(el.dataset.categorie);
     etat.options.side.categories = l;
   } else if (el.hasAttribute("data-mode")) etat.filtres.mode = el.value;
+  else if (el.hasAttribute("data-choix-mission")) { etat.choixMission = el.value; rendre(); return; }
+  else if (el.hasAttribute("data-choix-zone")) { etat.choixZone = el.value; return; }
   else return;
   memoriser();
   rendre();
 });
 document.addEventListener("click", (e) => {
-  const el = e.target.closest("[data-action],[data-garder],[data-relancer],[data-onglet],[data-tout]");
+  const el = e.target.closest("[data-action],[data-garder],[data-relancer],[data-onglet],[data-tout],[data-choisir]");
   if (!el) return;
+  if (el.dataset.choisir) { choisir({ complet: el.dataset.choisir }); return; }
   if (el.dataset.tout) { cocheGroupe(el.dataset.tout, el.dataset.oui === "1"); memoriser(); rendre(); return; }
   if (el.dataset.onglet) { e.preventDefault(); etat.onglet = el.dataset.onglet; rendre(); window.scrollTo(0, 0); return; }
   if (el.dataset.garder) {
@@ -733,6 +772,10 @@ document.addEventListener("click", (e) => {
   }
   const a = el.dataset.action;
   if (a === "tirer") tirer(etat.garder);
+  else if (a === "ouvrir-advanced") {
+    const m = D.missions.missions.find((x) => x.id === etat.choixMission) || D.missions.missions[0];
+    choisir({ mission: m.id, zone: m.placement_impose ? null : etat.choixZone || D.deploiements.zones[0].id });
+  }
   else if (a === "tout-cocher" || a === "tout-decocher") {
     const oui = a === "tout-cocher";
     for (const g of ["familles", "types", "scores", "durees", "armees", "complets"]) cocheGroupe(g, oui);
