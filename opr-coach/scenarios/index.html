@@ -35,6 +35,9 @@ header .sous { color: var(--doux); font-size: 12.5px; }
 .filtres label { display: flex; align-items: center; gap: 7px; font-size: 14px; padding: 2px 0; cursor: pointer; }
 .filtres label small { color: var(--doux); }
 .filtres select { width: 100%; padding: 5px 6px; border: 1px solid var(--bord); border-radius: 6px; background: var(--fond); color: var(--texte); font: inherit; font-size: 13.5px; margin: 2px 0 4px; }
+.filtres fieldset.briques { border: 0; border-left: 2px solid var(--bord); margin: 4px 0 0 6px; padding: 0 0 0 10px; }
+.filtres fieldset.briques[disabled] { opacity: .4; }
+.filtres .aide { font-size: 12.5px; color: var(--doux); margin: 0 0 4px; }
 .filtres details { border-top: 1px solid var(--bord); margin-top: 12px; padding-top: 6px; }
 .filtres details summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 4px 0; }
 .filtres .bloc-option { margin: 6px 0 10px 4px; padding-left: 10px; border-left: 2px solid var(--bord); }
@@ -157,8 +160,9 @@ table.t th { color: var(--doux); font-weight: 600; font-size: 12.5px; }
       f.durees.includes(m.rounds) && f.armees.includes(m.armees));
   }
 
+  // Un scénario complet ne dépend que de sa case de source : les autres filtres règlent les briques Advanced.
   function completsFiltres(D, f) {
-    return D.complets.scenarios.filter((s) => f.sources.includes(s.source) && f.scores.includes(s.score) && f.durees.includes(s.rounds));
+    return D.complets.scenarios.filter((s) => f.sources.includes(s.source));
   }
 
   // Toutes les combinaisons possibles avec ces filtres.
@@ -493,13 +497,17 @@ function htmlFiltres() {
   const f = etat.filtres, o = etat.options;
   const nb = S.combinaisons(D, f).length;
   let h = `<aside class="filtres">`;
-  h += `<h3>Sources</h3>` + caseFiltre("sources", "advanced", "Advanced Rulebook 3.6", "briques") +
-    D.complets.sources.map((s) => caseFiltre("sources", s.id, s.nom, `${D.complets.scenarios.filter((x) => x.source === s.id).length} scénarios`)).join("");
+  const adv = f.sources.includes("advanced");
+  h += `<h3>Advanced Rulebook 3.6</h3>` + caseFiltre("sources", "advanced", "Tirer des briques (zone + mission)");
+  h += `<fieldset class="briques"${adv ? "" : " disabled"}>`;
   h += `<h3>Famille de déploiement</h3>` + D.deploiements.familles.map((x) => caseFiltre("familles", x.id, x.nom)).join("");
   h += `<h3>Type de mission</h3>` + D.missions.types.map((x) => caseFiltre("types", x.id, x.nom)).join("");
   h += `<h3>Score</h3>` + caseFiltre("scores", "fin", "À la fin") + caseFiltre("scores", "progressif", "Progressif (X VP au round X)");
   h += `<h3>Durée</h3>` + caseFiltre("durees", 4, "4 rounds") + caseFiltre("durees", 6, "6 rounds");
   h += `<h3>Armées</h3>` + caseFiltre("armees", "egales", "Égales") + caseFiltre("armees", "attaquant-25", "Attaquant +25 %");
+  h += `</fieldset>`;
+  h += `<h3>Scénarios complets</h3><p class="aide">Tirés tels quels : une case suffit, les réglages ci-dessus ne les concernent pas.</p>` +
+    D.complets.sources.map((s) => caseFiltre("sources", s.id, s.nom, `${D.complets.scenarios.filter((x) => x.source === s.id).length} scénarios`)).join("");
   h += `<h3>Façon de tirer</h3>` + `<select data-mode>${[["egal", "Chances égales entre tout ce qui est coché"], ["livre", "Comme le livre (dés D6)"]].map(([v, t]) => `<option value="${v}"${f.mode === v ? " selected" : ""}>${t}</option>`).join("")}</select>`;
 
   const ouvert = o.side.actif || o.terrain.actif || o.effets.actif;
@@ -523,7 +531,8 @@ function htmlFiltres() {
       caseOption("effets.evenements", o.effets.evenements, "Événements aléatoires") + `</div>`;
   }
   h += `</details>`;
-  h += `<div class="compteur"><b>${nb}</b> combinaison${nb > 1 ? "s" : ""} possible${nb > 1 ? "s" : ""}</div>`;
+  const nbComplets = S.completsFiltres(D, f).length;
+  h += `<div class="compteur"><b>${nb}</b> combinaison${nb > 1 ? "s" : ""} possible${nb > 1 ? "s" : ""}${nb && nbComplets && nb > nbComplets ? `<br>${nb - nbComplets} Advanced + ${nbComplets} scénario${nbComplets > 1 ? "s" : ""} complet${nbComplets > 1 ? "s" : ""}` : ""}</div>`;
   h += `<button class="bouton large" data-action="tirer"${nb ? "" : " disabled"}>🎲 Tirer</button>`;
   if (!nb) h += `<p class="refus" style="font-size:13px">Rien ne correspond : coche au moins une case de plus.</p>`;
   return h + `</aside>`;
