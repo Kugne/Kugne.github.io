@@ -35,6 +35,7 @@ table.mini td.fort { font-weight: 700; color: var(--accent); }
 ul.pistes { list-style: none; padding: 0; margin: 6px 0; }
 ul.pistes li { display: flex; gap: 8px; padding: 3px 0; font-size: 14px; }
 td .rang { font-size: 11px; font-weight: 400; color: var(--doux); white-space: nowrap; }
+td .verdict { font-size: 12px; font-weight: 400; color: var(--doux); font-style: italic; margin: 2px 0; white-space: normal; max-width: 260px; }
 td.fort { color: #2f7d4f; } td.faible { color: var(--contre); }
 .scenarios { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
 details.sect { margin-top: 18px; }
@@ -1725,14 +1726,14 @@ details ul { margin: 4px 0; padding-left: 20px; }
       const monture = aRegle(u.donnee, "(Unique )?Hero") && u.base && u.donnee.cout - u.base.cout > u.base.cout;   // monture : autre rôle
       if (u.base && !caster && !monture && u.base.rent > u.rent * 1.3 && u.donnee.cout > u.base.cout)
         p.push({ type: "option", texte: `${u.label} : les options coûtent ${u.donnee.cout - u.base.cout} pts et la rendent moins rentable (${Math.round(u.rent)} contre ${Math.round(u.base.rent)} en profil de base ; dégâts bruts ${Math.round(u.att * u.donnee.cout / 100)} contre ${Math.round(u.base.att * u.base.cout / 100)} pts par tour).` });
-      if (u.rangRent < 25) p.push({ type: "faible", texte: `${u.label} : rentabilité parmi les ${Math.max(1, u.rangRent)} % les plus faibles du jeu. Son rôle (objectif, écran, snipe…) doit compenser.` });
+      if (u.rangRent < 25) p.push({ type: "faible", texte: `${u.label} : bilan de l'échange parmi les ${Math.max(1, u.rangRent)} % les plus faibles du jeu. Son rôle (objectif, écran, snipe…) doit compenser.` });
       if (u.sorts && u.sorts.pts > 0) p.push({ type: "info", texte: `${u.label} : lanceur de sorts (${u.sorts.jetons} jeton${u.sorts.jetons > 1 ? "s" : ""} par round${u.sorts.amplifier ? ", Spell Amplifier" : ""}). Ses sorts valent ≈ ${Math.round(u.sorts.pts)} pts adverses par round (${u.sorts.economie ? "en économisant pour " : ""}${u.sorts.choix.join(" + ")}), comptés dans son attaque.` });
       if ([u.donnee, u.heros].filter(Boolean).some((d) => d.regles.some((r) => /Precision Target/i.test(String(r)))))
         p.push({ type: "info", texte: `${u.label} : Precision Target (une fois par partie) marque des unités ennemies : toute ton armée a +1 pour les toucher jusqu'à la fin de la partie. Très fort (joueur, confirmé) ; le classement ne le compte pas. Dans le duel, coche « marquée » sur la cible.` });
-      if (u.abri && u.abri.rent > u.rent * 1.25) p.push({ type: "info", texte: `${u.label} : tir indirect. Cachée derrière un décor (action Hold), sa rentabilité passe de ${Math.round(u.rent)} à ${Math.round(u.abri.rent)} ; seules les armes Indirect et les charges adverses l'atteignent.` });
-      else if (u.abri && u.abri.rent < u.rent * 0.8) p.push({ type: "info", texte: `${u.label} : a des armes Indirect, mais se cacher ne lui sert pas (rentabilité ${Math.round(u.abri.rent)} cachée contre ${Math.round(u.rent)} exposée) : ses armes à vue font l'essentiel.` });
+      if (u.abri && u.abri.rent > u.rent * 1.25) p.push({ type: "info", texte: `${u.label} : tir indirect. Cachée derrière un décor (action Hold), son bilan passe de ${(u.rent / 100).toFixed(2).replace(".", ",")} à ${(u.abri.rent / 100).toFixed(2).replace(".", ",")} pour 1 ; seules les armes Indirect et les charges adverses l'atteignent.` });
+      else if (u.abri && u.abri.rent < u.rent * 0.8) p.push({ type: "info", texte: `${u.label} : a des armes Indirect, mais se cacher ne lui sert pas (bilan ${(u.abri.rent / 100).toFixed(2).replace(".", ",")} pour 1 cachée contre ${(u.rent / 100).toFixed(2).replace(".", ",")} exposée) : ses armes à vue font l'essentiel.` });
       if (u.avion) { p.push({ type: "info", texte: `${u.label} : chiffres flatteurs. Un avion est dur à toucher (−1, −12" de portée) et ne peut pas être chargé, mais il doit avancer de plus de 30" en ligne droite chaque round, ne tire pas forcément à sa distance idéale et ne prend jamais d'objectif.` }); continue; }
-      if (u.rangRent >= 85) p.push({ type: "fort", texte: `${u.label} : rentabilité dans le top ${Math.max(1, 100 - u.rangRent)} % du jeu.` });
+      if (u.rangRent >= 85) p.push({ type: "fort", texte: `${u.label} : bilan de l'échange dans le top ${Math.max(1, 100 - u.rangRent)} % du jeu.` });
     }
     if (st.fragiles / st.total > 0.3) p.push({ type: "faible", texte: `${pc(st.fragiles)} des points sont en Defense 5+ ou 6+ sans Tough : vulnérable au volume de tir et au Blast.` });
     if (st.round1 / st.total < 0.65) p.push({ type: "scenario", texte: `Seuls ${pc(st.round1)} des points peuvent tenir un objectif au round 1 (réserves et avions exclus) : prudence en scoring progressif.` });
@@ -2526,7 +2527,7 @@ function pageClassement() {
   const optU = (fac, v, tous) => `<option value="-1">${tous}</option>` + D.factions[fac].unites.map((u, i) => `<option value="${i}" ${i === v ? "selected" : ""}>${esc(u.generique ? u.nom + " (" + resumeGen(u) + ")" : u.nom + " [" + u.taille + "]")}</option>`).join("");
   const redessiner = redessinerCl();
   return `<h1>Meilleures unités contre…</h1>
-  <p class="muet">Chaque unité de ton armée est opposée à chaque unité adverse, à 30", 24", 18", 12" et au contact. Trois chiffres la résument : son <b>attaque</b> (ce qu'elle détruit), sa <b>solidité</b> (ce qu'il faut pour la détruire) et sa <b>rentabilité</b> (les deux ensemble). Tu peux viser une faction entière, une seule unité, ou un <a href="#/generiques">profil générique</a> (par exemple « 6 PV, Défense 2+ ») : choisis « ◎ Profils génériques » dans « Contre ».</p>
+  <p class="muet">Chaque unité de ton armée est opposée à chaque unité adverse, à 30", 24", 18", 12" et au contact. Trois chiffres la résument : ses <b>dégâts pour 100 pts</b> (ce qu'elle détruit pour son prix), sa <b>résistance</b> (ce qu'il faut pour la détruire) et le <b>bilan de l'échange</b> (les deux ensemble : « 1,50 pour 1 », c'est 1,5 point adverse détruit pour chaque point perdu). Sous chaque chiffre, le rang situe l'unité parmi toutes celles du jeu. Tu peux viser une faction entière, une seule unité, ou un <a href="#/generiques">profil générique</a> (par exemple « 6 PV, Défense 2+ ») : choisis « ◎ Profils génériques » dans « Contre ».</p>
   <div class="contexte">
     <label>Mon armée <select style="width:auto" onchange="CLASSE.moi=this.value;CLASSE.monUnite=-1;${redessiner}">${opt(CLASSE.moi)}</select></label>
     <label>Unité <select style="width:auto;max-width:260px" onchange="CLASSE.monUnite=+this.value">${optU(CLASSE.moi, CLASSE.monUnite, "toutes")}</select></label>
@@ -2581,6 +2582,23 @@ function lancerClassement() {
   };
   setTimeout(pas, 20);
 }
+// Bilan de l'échange : points gagnés pour 1 point perdu (rentabilité ÷ 100)
+const bilanTxt = (r) => (r === Infinity || r > 99900 ? "∞" : (r / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + " pour 1";
+// Rang d'une valeur parmi les unités du jeu (profils de base contre le panel de 12 factions), de 0 à 100
+const pctRef = (k, v) => { const l = D.reference.unites.map((x) => (x[k] == null ? Infinity : x[k])); return Math.round(100 * l.filter((x) => x < v).length / l.length); };
+// Une phrase qui résume le profil, à partir du rang des dégâts (ra) et de la résistance (rs) dans le jeu
+function verdictTxt(ra, rs) {
+  if (rs == null) return ra >= 75 ? "Fait beaucoup de dégâts pour son prix." : ra < 25 ? "Fait peu de dégâts pour son prix." : "Dégâts dans la moyenne du jeu.";
+  if (ra >= 75 && rs >= 75) return "Frappe fort et encaisse : une pièce maîtresse.";
+  if (ra >= 75 && rs < 25) return "Frappe très fort mais fragile : frapper en premier ou rester caché.";
+  if (ra >= 75) return "Frappe fort pour son prix.";
+  if (rs >= 75 && ra < 25) return "Très solide mais fait peu de dégâts : tenir un objectif, faire écran.";
+  if (rs >= 75) return "Encaisse bien pour son prix.";
+  if (ra < 25 && rs < 25) return "Peu de dégâts et fragile : son rôle (objectif, écran, Scout…) doit compenser.";
+  if (ra < 25) return "Fait peu de dégâts pour son prix : vaut surtout par son rôle.";
+  if (rs < 25) return "Fragile pour son prix : à protéger ou à garder hors de vue.";
+  return "Profil équilibré, dans la moyenne du jeu.";
+}
 const posTxt = (p) => (p === "contact" ? "au contact" : p + '"');
 const solTxt = (x) => (x === Infinity ? "hors d'atteinte" : Math.round(x));
 function trierClassement(sens, cle) { CLASSE.tri[sens] = cle; afficherClassement(); }
@@ -2593,24 +2611,24 @@ function tableClassement(lignes, titre, nomAdverse, avecConfig, uneCible, sens) 
   const cibles = (l) => l.map((t) => `${esc(t.cible.nom)}${t.cible.generique ? ` <span class="muet">[${resumeGen(t.cible)}]</span>` : ""} <span class="muet">(${Math.round(t.eff)})</span>`).join(", ");
   const th = (k, txt, aide) => sansMenace && k !== "att" ? "" : `<th title="${aide}" style="cursor:pointer;white-space:nowrap" onclick="trierClassement('${sens}','${k}')">${txt}${cle === k ? " ▼" : ""}</th>`;
   const entete = `<tr><th>Unité</th>${avecConfig ? "<th>Meilleure configuration</th>" : ""}<th>Coût</th><th title="Distance où l'unité fait le plus de dégâts">Distance idéale</th>
-    ${th("att", "Attaque", "Points adverses détruits en un tour, pour 100 points investis, à sa distance idéale")}
-    ${th("sol", "Solidité", "Points adverses nécessaires pour détruire 100 points de cette unité en un tour (chaque adversaire à sa meilleure distance)")}
-    ${th("rent", "Rentabilité", "Attaque × solidité ÷ 100. Au-dessus de 100, l'échange de tirs lui profite")}
+    ${th("att", "Dégâts pour 100 pts", "Points adverses détruits en un tour, pour 100 points investis, à sa distance idéale")}
+    ${th("sol", "Résistance", "Points adverses nécessaires pour détruire 100 points de cette unité en un tour (chaque adversaire à sa meilleure distance)")}
+    ${th("rent", "Bilan de l'échange", "Points adverses détruits pour 1 point perdu. Au-dessus de 1 pour 1, l'échange lui profite")}
     ${uneCible ? "" : `<th>Meilleures cibles chez ${esc(nomAdverse)}</th>`}</tr>`;
   const corps = lignes.map((l) => {
     const gain = l.base && l.base.eff > 0 && l.base !== l ? Math.round((l.eff / l.base.eff - 1) * 100) : null;
     const parDistance = `<table class="mini"><tr><th></th>${l.positions.map((p) => `<th>${posTxt(p.pos)}</th>`).join("")}</tr>
-      <tr><td>Attaque</td>${l.positions.map((p) => `<td${p.pos === l.pos ? ' class="fort"' : ""}>${Math.round(p.att)}</td>`).join("")}</tr>
-      ${sansMenace ? "" : `<tr><td title="Si tout le combat se jouait à cette distance">Solidité</td>${l.positions.map((p) => `<td>${solTxt(p.menace > 0.5 ? 10000 / p.menace : Infinity)}</td>`).join("")}</tr>`}</table>
-      ${l.abri ? `<p style="margin:6px 0 0"><b>À l'abri</b> (tir indirect caché derrière un décor, action Hold) : attaque ${Math.round(l.abri.att)} à ${posTxt(l.abri.pos)}, solidité ${solTxt(l.abri.sol)}, rentabilité <b>${Math.round(l.abri.rent)}</b>. Seules les armes Indirect adverses et les charges l'atteignent.</p>` : ""}`;
-    const configs = avecConfig && l.toutes && l.toutes.length > 1 ? `<p style="margin:8px 0 2px"><b>${l.toutes.length} configurations testées</b>${gain != null && gain !== 0 ? ` (la meilleure fait ${gain > 0 ? "+" : ""}${gain} % par rapport au profil de base)` : ""} :</p><ol style="margin:0;padding-left:18px">${l.toutes.map((x) => `<li>${esc(x.config.label)} : <b>${Math.round(sansMenace ? x.att : x.rent)}</b> <span class="muet">(attaque ${Math.round(x.att)}${sansMenace ? "" : ", solidité " + solTxt(x.sol)}, ${x.cout} pts)</span></li>`).join("")}</ol>` : "";
+      <tr><td>Dégâts pour 100 pts</td>${l.positions.map((p) => `<td${p.pos === l.pos ? ' class="fort"' : ""}>${Math.round(p.att)}</td>`).join("")}</tr>
+      ${sansMenace ? "" : `<tr><td title="Si tout le combat se jouait à cette distance">Résistance</td>${l.positions.map((p) => `<td>${solTxt(p.menace > 0.5 ? 10000 / p.menace : Infinity)}</td>`).join("")}</tr>`}</table>
+      ${l.abri ? `<p style="margin:6px 0 0"><b>À l'abri</b> (tir indirect caché derrière un décor, action Hold) : dégâts ${Math.round(l.abri.att)} à ${posTxt(l.abri.pos)}, résistance ${solTxt(l.abri.sol)}, bilan <b>${bilanTxt(l.abri.rent)}</b>. Seules les armes Indirect adverses et les charges l'atteignent.</p>` : ""}`;
+    const configs = avecConfig && l.toutes && l.toutes.length > 1 ? `<p style="margin:8px 0 2px"><b>${l.toutes.length} configurations testées</b>${gain != null && gain !== 0 ? ` (la meilleure fait ${gain > 0 ? "+" : ""}${gain} % par rapport au profil de base)` : ""} :</p><ol style="margin:0;padding-left:18px">${l.toutes.map((x) => `<li>${esc(x.config.label)} : <b>${sansMenace ? Math.round(x.att) : bilanTxt(x.rent)}</b> <span class="muet">(dégâts ${Math.round(x.att)}${sansMenace ? "" : ", résistance " + solTxt(x.sol)}, ${x.cout} pts)</span></li>`).join("")}</ol>` : "";
     const nCol = 4 + (avecConfig ? 1 : 0) + (sansMenace ? 0 : 2) + (uneCible ? 0 : 1);
     const detail = `<tr class="tr-detail" style="display:none"><td colspan="${nCol}"><div class="ligne-detail">${parDistance}${uneCible ? "" : `<p style="margin:6px 0 0">Cibles à éviter : ${cibles(l.flop)}</p>`}${configs}</div></td></tr>`;
-    return `<tr><td class="nom">${esc(l.unite.nom)} [${l.unite.taille}]${l.sorts ? `<div class="rang">🔮 sorts ≈ ${Math.round(l.sorts.pts)} pts/round</div>` : "<br>"}<a href="javascript:void(0)" class="lien-detail" onclick="const r=this.closest('tr').nextElementSibling;const o=r.style.display==='none';r.style.display=o?'':'none';this.textContent=o?'▾ détail':'▸ détail'">▸ détail</a></td>
+    return `<tr><td class="nom">${esc(l.unite.nom)} [${l.unite.taille}]<div class="verdict">${verdictTxt(pctRef("att", l.att), sansMenace ? null : pctRef("sol", l.sol))}</div>${l.sorts ? `<div class="rang">🔮 sorts ≈ ${Math.round(l.sorts.pts)} pts/round</div>` : "<br>"}<a href="javascript:void(0)" class="lien-detail" onclick="const r=this.closest('tr').nextElementSibling;const o=r.style.display==='none';r.style.display=o?'':'none';this.textContent=o?'▾ détail':'▸ détail'">▸ détail</a></td>
       ${avecConfig ? `<td style="font-size:12.5px;min-width:180px;max-width:320px">${esc(l.config ? l.config.label : "profil de base")}</td>` : ""}
       <td class="n">${l.cout || l.unite.cout}</td><td>${posTxt(l.pos)}</td>
-      <td class="n">${Math.round(l.att)}</td>
-      ${sansMenace ? "" : `<td class="n">${solTxt(l.sol)}</td><td style="min-width:120px"><b>${Math.round(l.rent)}</b>${l.abri ? ` <span class="muet" style="font-size:11.5px" title="Tir indirect, caché derrière un décor : solidité ${solTxt(l.abri.sol)}">(à l'abri : ${Math.round(l.abri.rent)})</span>` : ""}<div class="barre"><div style="width:${Math.round(l.rent / max * 100)}%"></div></div></td>`}
+      <td class="n ${rangCls(pctRef("att", l.att))}">${Math.round(l.att)}<div class="rang">${rangTxt(pctRef("att", l.att))}</div></td>
+      ${sansMenace ? "" : `<td class="n ${rangCls(pctRef("sol", l.sol))}">${solTxt(l.sol)}<div class="rang">${rangTxt(pctRef("sol", l.sol))}</div></td><td style="min-width:120px" class="${rangCls(pctRef("rent", l.rent))}"><b>${bilanTxt(l.rent)}</b><div class="rang">${rangTxt(pctRef("rent", l.rent))}</div>${l.abri ? ` <span class="muet" style="font-size:11.5px" title="Tir indirect, caché derrière un décor : résistance ${solTxt(l.abri.sol)}">(à l'abri : ${bilanTxt(l.abri.rent)})</span>` : ""}<div class="barre"><div style="width:${Math.round(l.rent / max * 100)}%"></div></div></td>`}
       ${uneCible ? "" : `<td style="font-size:12.5px">${cibles(l.top)}</td>`}</tr>${detail}`;
   }).join("");
   return `<h2>${titre}</h2><div class="comp-zone"><table class="comp">${entete}<tbody>${corps}</tbody></table></div>`;
@@ -2620,12 +2638,12 @@ function afficherClassement() {
   const R = CLASSE.resultats;
   const seule = R.cibles === 1 ? D.factions[R.contre].unites[R.leur] : null;
   const cibles = seule ? (seule.generique ? `« ${seule.nom} » (${resumeGen(seule)})` : seule.nom) : nomFac(R.contre);
-  $("#cl-res").innerHTML = tableClassement(R.moi, `Mes unités (${esc(nomFac(R.mon))}) les plus ${R.moi.length && R.moi[0].sansMenace ? "efficaces" : "rentables"} contre ${esc(cibles)}`, nomFac(R.contre), R.variantes, R.cibles === 1, "moi") +
-    (R.eux.length ? tableClassement(R.eux, `Les unités adverses (${esc(nomFac(R.contre))}) les plus rentables contre moi`, nomFac(R.mon), false, R.moi.length === 1, "eux") : "") +
-    `<div class="muet" style="font-size:13.5px"><p><b>Comment lire ce tableau.</b> <b>Attaque</b> : points adverses détruits en un tour pour 100 points investis, à la distance idéale de l'unité (elle tire sans bouger, ou charge au contact). <b>Solidité</b> : points adverses qu'il faut engager pendant un tour pour détruire 100 points de cette unité ; chaque unité adverse joue à sa meilleure distance (elle avance de 6" puis tire, ou charge si elle est assez près), car au fil de la partie l'adversaire finit par venir. <b>Rentabilité</b> = attaque × solidité ÷ 100 : au-dessus de 100, l'unité rapporte plus de points qu'elle n'en perd. <b>À l'abri</b> (unités avec armes Indirect) : la même unité cachée derrière un décor, qui ne tire qu'en indirect ; seules les armes Indirect adverses et les charges l'atteignent. <b>Hypothèses 3.6.1</b> : chaque unité vise l'ennemi le plus proche ; une unité visée a bougé ce round (jeu de mouvement), sauf l'artillerie (Indirect) et les unités Immobile, qui gardent leurs règles défensives. Clique sur ces trois titres pour trier. « détail » montre l'attaque et la solidité à chaque distance, et les configurations testées.</p>
-    <p><b>Lanceurs de sorts</b> (🔮) : la valeur de leurs sorts par round (meilleure combinaison pour leurs jetons, chance de réussite comprise) s'ajoute à leur attaque à 18" ou moins.</p>
-    <p>Ce sont des moyennes sur toutes les cibles, en un échange, sans décor, sans moral sur la durée ni soutien d'autres unités. Les unités adverses gardent leur profil de base. Les nombres entre parenthèses donnent l'attaque contre cette cible précise.</p></div>
-    <details class="muet"><summary>Comment les configurations sont choisies</summary><p>Tester toutes les combinaisons est impossible : certaines unités en ont des dizaines de milliers. Le calcul part du profil de base, puis, groupe d'options par groupe d'options (le héros joint compte comme un groupe), il garde le choix qui améliore le plus la rentabilité (l'attaque, contre une cible sans arme), et recommence tant que quelque chose s'améliore. Il trouve presque toujours la meilleure combinaison, mais ce n'est pas une garantie. Chaque option est prise à la quantité maximale permise (par exemple les 3 armes remplacées) ; les mélanges dans un même groupe (1 lance-flammes + 2 mitrailleuses) ne sont pas testés. Les choix sans effet sur les dés (mouvement, déploiement…) sont écartés. Pour vérifier une configuration précise, utilise le <a href="#/duel">simulateur de duel</a>.</p></details>`;
+  $("#cl-res").innerHTML = tableClassement(R.moi, `Mes unités (${esc(nomFac(R.mon))}) ${R.moi.length && R.moi[0].sansMenace ? "les plus efficaces" : "au meilleur bilan"} contre ${esc(cibles)}`, nomFac(R.contre), R.variantes, R.cibles === 1, "moi") +
+    (R.eux.length ? tableClassement(R.eux, `Les unités adverses (${esc(nomFac(R.contre))}) au meilleur bilan contre moi`, nomFac(R.mon), false, R.moi.length === 1, "eux") : "") +
+    `<div class="muet" style="font-size:13.5px"><p><b>Comment lire ce tableau.</b> <b>Dégâts pour 100 pts</b> : points adverses détruits en un tour pour 100 points investis, à la distance idéale de l'unité (elle tire sans bouger, ou charge au contact). <b>Résistance</b> : points adverses qu'il faut engager pendant un tour pour détruire 100 points de cette unité ; chaque unité adverse joue à sa meilleure distance (elle avance de 6" puis tire, ou charge si elle est assez près), car au fil de la partie l'adversaire finit par venir. <b>Bilan de l'échange</b> : points adverses détruits pour chaque point perdu ; au-dessus de 1 pour 1, l'unité rapporte plus qu'elle ne coûte. <b>Rang</b> (sous chaque chiffre) : la place de la valeur parmi les ${D.reference.unites.length} unités du jeu, mesurées contre un panel de 12 factions ; vert = top 25 %, rouge = 25 % les plus faibles. La phrase sous le nom résume le profil. <b>À l'abri</b> (unités avec armes Indirect) : la même unité cachée derrière un décor, qui ne tire qu'en indirect ; seules les armes Indirect adverses et les charges l'atteignent. <b>Hypothèses 3.6.1</b> : chaque unité vise l'ennemi le plus proche ; une unité visée a bougé ce round (jeu de mouvement), sauf l'artillerie (Indirect) et les unités Immobile, qui gardent leurs règles défensives. Clique sur ces trois titres pour trier. « détail » montre les dégâts et la résistance à chaque distance, et les configurations testées.</p>
+    <p><b>Lanceurs de sorts</b> (🔮) : la valeur de leurs sorts par round (meilleure combinaison pour leurs jetons, chance de réussite comprise) s'ajoute à leurs dégâts à 18" ou moins.</p>
+    <p>Ce sont des moyennes sur toutes les cibles, en un échange, sans décor, sans moral sur la durée ni soutien d'autres unités. Les unités adverses gardent leur profil de base. Les nombres entre parenthèses donnent les dégâts pour 100 pts contre cette cible précise.</p></div>
+    <details class="muet"><summary>Comment les configurations sont choisies</summary><p>Tester toutes les combinaisons est impossible : certaines unités en ont des dizaines de milliers. Le calcul part du profil de base, puis, groupe d'options par groupe d'options (le héros joint compte comme un groupe), il garde le choix qui améliore le plus le bilan de l'échange (les dégâts, contre une cible sans arme), et recommence tant que quelque chose s'améliore. Il trouve presque toujours la meilleure combinaison, mais ce n'est pas une garantie. Chaque option est prise à la quantité maximale permise (par exemple les 3 armes remplacées) ; les mélanges dans un même groupe (1 lance-flammes + 2 mitrailleuses) ne sont pas testés. Les choix sans effet sur les dés (mouvement, déploiement…) sont écartés. Pour vérifier une configuration précise, utilise le <a href="#/duel">simulateur de duel</a>.</p></details>`;
 }
 
 
@@ -2697,21 +2715,21 @@ function afficherListe() {
   </tbody></table>
   <p style="font-size:13px;margin:8px 0 2px"><b>Anti-char</b> (AP 3+ ou Deadly) : ${esc(st.antiChar.join(", ") || "aucun")}${st.slayers.length ? ` · <b>Slayer</b> (AP+2 contre Tough 3+) : ${esc(st.slayers.join(", "))}` : ""}</p>
   <p style="font-size:13px;margin:2px 0"><b>Anti-horde</b> (Blast, ou armes à 2 attaques et plus totalisant 6 attaques) : ${esc(st.antiHorde.join(", ") || "aucun")}</p></div></div></details>`;
-  h += `<details class="sect" open><summary>Les unités (contre un panel de 12 factions)</summary><p class="muet" style="font-size:13px">Chiffres du simulateur contre un panel de 12 factions ; le rang situe l'unité parmi les ${D.reference.unites.length} unités du jeu (profils de base). Dégâts bruts : points adverses détruits en un tour, quel que soit le prix. Attaque : la même chose pour 100 pts investis. Solidité : points adverses pour en détruire 100. Rentabilité : les deux ensemble (au-dessus de 100, l'échange profite).</p>
-  <div class="comp-zone"><table class="comp"><thead><tr><th>Unité</th><th>Coût</th><th>Distance idéale</th><th title="Points adverses détruits en un tour, sans tenir compte du prix (moyenne contre le panel)">Dégâts bruts</th><th>Attaque</th><th>Solidité</th><th>Rentabilité</th><th>Profil de base</th></tr></thead><tbody>` +
-    R.unites.map((u) => `<tr><td class="nom">${u.copies > 1 ? u.copies + "× " : ""}${esc(u.label)}${u.sorts ? `<div class="rang" title="Valeur des sorts par round, comptée dans l'attaque">🔮 sorts ≈ ${Math.round(u.sorts.pts)} pts/round : ${esc(u.sorts.choix.join(" + "))}</div>` : ""}${u.avion ? ' <span class="tag" title="Avion : chiffres flatteurs (dur à toucher, ne peut pas être chargé), mais il bouge de 30&quot; en ligne droite et ne prend pas d\'objectif">avion</span>' : ""}</td><td class="n">${u.cout}</td><td>${posTxt(u.pos)}</td>
+  h += `<details class="sect" open><summary>Les unités (contre un panel de 12 factions)</summary><p class="muet" style="font-size:13px">Chiffres du simulateur contre un panel de 12 factions ; le rang situe l'unité parmi les ${D.reference.unites.length} unités du jeu (profils de base). Dégâts bruts : points adverses détruits en un tour, quel que soit le prix. Dégâts pour 100 pts : la même chose pour 100 pts investis. Résistance : points adverses pour en détruire 100. Bilan de l'échange : points détruits pour 1 point perdu (au-dessus de 1 pour 1, l'échange profite). Vert = top 25 % du jeu, rouge = 25 % les plus faibles.</p>
+  <div class="comp-zone"><table class="comp"><thead><tr><th>Unité</th><th>Coût</th><th>Distance idéale</th><th title="Points adverses détruits en un tour, sans tenir compte du prix (moyenne contre le panel)">Dégâts bruts</th><th>Dégâts pour 100 pts</th><th>Résistance</th><th>Bilan de l'échange</th><th>Profil de base</th></tr></thead><tbody>` +
+    R.unites.map((u) => `<tr><td class="nom">${u.copies > 1 ? u.copies + "× " : ""}${esc(u.label)}<div class="verdict">${verdictTxt(u.rangAtt, u.rangSol)}</div>${u.sorts ? `<div class="rang" title="Valeur des sorts par round, comptée dans l'attaque">🔮 sorts ≈ ${Math.round(u.sorts.pts)} pts/round : ${esc(u.sorts.choix.join(" + "))}</div>` : ""}${u.avion ? ' <span class="tag" title="Avion : chiffres flatteurs (dur à toucher, ne peut pas être chargé), mais il bouge de 30&quot; en ligne droite et ne prend pas d\'objectif">avion</span>' : ""}</td><td class="n">${u.cout}</td><td>${posTxt(u.pos)}</td>
       <td class="n">${Math.round(u.att * u.cout / 100)} pts</td>
       <td class="n ${rangCls(u.rangAtt)}">${Math.round(u.att)}<div class="rang">${rangTxt(u.rangAtt)}</div></td>
       <td class="n ${rangCls(u.rangSol)}">${solTxt(u.sol)}<div class="rang">${rangTxt(u.rangSol)}</div></td>
-      <td class="n ${rangCls(u.rangRent)}"><b>${Math.round(u.rent)}</b><div class="rang">${rangTxt(u.rangRent)}</div>${u.abri ? `<div class="rang" title="Tir indirect, caché derrière un décor (action Hold) : seules les armes Indirect et les charges adverses l'atteignent. Solidité ${solTxt(u.abri.sol)}.">à l'abri : <b>${Math.round(u.abri.rent)}</b></div>` : ""}</td>
-      <td style="font-size:12.5px">${u.base ? `${u.base.cout} pts : ${Math.round(u.base.att * u.base.cout / 100)} pts détruits, rentabilité ${Math.round(u.base.rent)}` : '<span class="muet">–</span>'}</td></tr>`).join("") + "</tbody></table></div></details>";
+      <td class="n ${rangCls(u.rangRent)}"><b>${bilanTxt(u.rent)}</b><div class="rang">${rangTxt(u.rangRent)}</div>${u.abri ? `<div class="rang" title="Tir indirect, caché derrière un décor (action Hold) : seules les armes Indirect et les charges adverses l'atteignent. Résistance ${solTxt(u.abri.sol)}.">à l'abri : <b>${bilanTxt(u.abri.rent)}</b></div>` : ""}</td>
+      <td style="font-size:12.5px">${u.base ? `${u.base.cout} pts : ${Math.round(u.base.att * u.base.cout / 100)} pts détruits, bilan ${bilanTxt(u.base.rent)}` : '<span class="muet">–</span>'}</td></tr>`).join("") + "</tbody></table></div></details>";
   const M = R.matchups, med = M.map((m) => m.rent).sort((a, b) => a - b)[M.length >> 1];
-  const ligneM = (m) => `<tr><td><a href="javascript:void(0)" onclick="LST.detail='${m.id}';afficherListe();document.getElementById('lst-detail').scrollIntoView()">${esc(m.nom)}</a></td><td class="n">${Math.round(m.att)}</td><td class="n">${solTxt(m.sol)}</td><td class="n"><b>${Math.round(m.rent)}</b></td></tr>`;
-  const tete = `<thead><tr><th>Contre</th><th>Attaque</th><th>Solidité</th><th>Rentabilité</th></tr></thead>`;
-  h += `<details class="sect" ${LST.detail ? "open" : ""}><summary>Matchups contre les 48 factions (tournoi)</summary><p class="muet" style="font-size:13px">Ta liste entière contre chaque faction (profils de base adverses), pondérée par les points. Médiane sur les 48 factions : <b>${Math.round(med)}</b>. Clique sur une faction pour le détail unité par unité.</p>
+  const ligneM = (m) => `<tr><td><a href="javascript:void(0)" onclick="LST.detail='${m.id}';afficherListe();document.getElementById('lst-detail').scrollIntoView()">${esc(m.nom)}</a></td><td class="n">${Math.round(m.att)}</td><td class="n">${solTxt(m.sol)}</td><td class="n"><b>${bilanTxt(m.rent)}</b></td></tr>`;
+  const tete = `<thead><tr><th>Contre</th><th>Dégâts pour 100 pts</th><th>Résistance</th><th>Bilan de l'échange</th></tr></thead>`;
+  h += `<details class="sect" ${LST.detail ? "open" : ""}><summary>Matchups contre les 48 factions (tournoi)</summary><p class="muet" style="font-size:13px">Ta liste entière contre chaque faction (profils de base adverses), pondérée par les points. Médiane sur les 48 factions : <b>${bilanTxt(med)}</b>. Clique sur une faction pour le détail unité par unité.</p>
   <div class="duel"><div><h3>Les plus favorables</h3><table class="comp">${tete}<tbody>${M.slice(0, 8).map(ligneM).join("")}</tbody></table></div>
   <div><h3>Les plus difficiles</h3><table class="comp">${tete}<tbody>${M.slice(-8).reverse().map(ligneM).join("")}</tbody></table></div></div>
-  <div class="contexte" style="margin-top:10px"><label>Détail contre <select style="width:auto" onchange="LST.detail=this.value;afficherListe()"><option value="">— choisir —</option>${M.slice().sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((m) => `<option value="${m.id}" ${m.id === LST.detail ? "selected" : ""}>${esc(m.nom)} (${Math.round(m.rent)})</option>`).join("")}</select></label></div>
+  <div class="contexte" style="margin-top:10px"><label>Détail contre <select style="width:auto" onchange="LST.detail=this.value;afficherListe()"><option value="">— choisir —</option>${M.slice().sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((m) => `<option value="${m.id}" ${m.id === LST.detail ? "selected" : ""}>${esc(m.nom)} (${bilanTxt(m.rent)})</option>`).join("")}</select></label></div>
   <div id="lst-detail">${LST.detail ? detailMatchup(M.find((m) => m.id === LST.detail), M.indexOf(M.find((m) => m.id === LST.detail)) + 1, M.length) : ""}</div></details>`;
   h += `<details class="sect"><summary>Les 4 scénarios du Tournament Pack 2026-27 (v1.0.1)</summary><p class="muet" style="font-size:13px">Chaque mission secondaire réussie rapporte 3 VP. Scénarios 1 et 3 : décompte en fin de partie. Scénarios 2 et 4 : scoring progressif (chaque objectif tenu rapporte le numéro du round). Une unité arrivée par Ambush ne prend ni ne conteste d'objectif le round de son arrivée ; un avion jamais. <b>${st.round1} pts (${pc(st.round1)})</b> peuvent tenir un objectif au round 1.</p>
   <div class="scenarios">${R.scenarios.map((sc) => `<div class="panneau"><h3 style="margin:0 0 6px">${sc.nom} <span class="muet" style="font-weight:400;font-size:13px">· ${esc(sc.score)}</span></h3>${sc.missions.map((m) => `<p style="margin:4px 0;font-size:13px"><span class="tag ${m.contre ? "l" : "a"}">${esc(m.nom)}</span> ${esc(m.texte)}</p>`).join("")}</div>`).join("")}</div></details>
@@ -2751,20 +2769,20 @@ function planContre(id) {
   const exposees = Object.entries(visees).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n]) => n);
   const jeu = (D.comparatif.find((c) => c.id === id) || {}).jeu;
   const lienDuel = (i, E, pos) => `<a href="javascript:void(0)" class="lien-detail" onclick="duelDepuisListe(${i},'${id}',${facU.indexOf(E)},'${pos}')">⚔ tester en duel</a>`;
-  let h = `<div class="panneau plan"><h3 style="margin:0 0 6px">Contre ${esc(nomF)} <span class="muet" style="font-weight:400;font-size:13px">· rentabilité de ta liste ${Math.round(m.rent)} (${rang}e matchup sur ${R.matchups.length})</span></h3>
+  let h = `<div class="panneau plan"><h3 style="margin:0 0 6px">Contre ${esc(nomF)} <span class="muet" style="font-weight:400;font-size:13px">· bilan de ta liste ${bilanTxt(m.rent)} (${rang}e matchup sur ${R.matchups.length})</span></h3>
   <div class="duel"><div>
-    <h4>Tes unités clés</h4><ul class="pistes">${cles.slice(0, 3).map((x) => `<li><span>✅</span><span><b>${esc(x.config.label)}</b> : rentabilité ${Math.round(x.rent)}, à ${posTxt(x.pos)} ; meilleures cibles : ${esc(x.top.map((t) => t.cible.nom).join(", "))}</span></li>`).join("")}</ul>
+    <h4>Tes unités clés</h4><ul class="pistes">${cles.slice(0, 3).map((x) => `<li><span>✅</span><span><b>${esc(x.config.label)}</b> : bilan ${bilanTxt(x.rent)}, à ${posTxt(x.pos)} ; meilleures cibles : ${esc(x.top.map((t) => t.cible.nom).join(", "))}</span></li>`).join("")}</ul>
     <h4>Les plus visées par ses menaces</h4><p style="font-size:13.5px;margin:4px 0">${esc(exposees.join(", ") || "–")} : à garder hors de vue ou à protéger.</p>
-    ${cles.length > 3 ? `<h4>Les moins utiles ici</h4><p style="font-size:13.5px;margin:4px 0">${cles.slice(-2).map((x) => `${esc(x.config.label)} (${Math.round(x.rent)})`).join(", ")}</p>` : ""}
+    ${cles.length > 3 ? `<h4>Les moins utiles ici</h4><p style="font-size:13.5px;margin:4px 0">${cles.slice(-2).map((x) => `${esc(x.config.label)} (${bilanTxt(x.rent)})`).join(", ")}</p>` : ""}
   </div><div>
     <h4>Ses menaces, et ta meilleure réponse</h4><ul class="pistes">${menaces.map((e) => {
       let best = null, eff = 0;
       for (const x of P.mine) { const v = effContre(x, e.unite); if (v > eff) { eff = v; best = x; } }
-      return `<li><span>⚠️</span><span><b>${esc(e.unite.nom)}</b> (${e.cout} pts, rentabilité ${Math.round(e.rent)} contre toi) vise surtout ${esc(e.top.slice(0, 2).map((t) => t.cible.nom).join(", "))}.<br>${best ? `Réponse : <b>${esc(best.config.label)}</b> (≈ ${Math.round(eff * best.cout / 100)} pts détruits sur ${e.cout}, à ${posTxt(best.pos)}) ${lienDuel(iListe(best), e.unite, best.pos)}` : "Aucune de tes unités ne l'entame vraiment."}</span></li>`;
+      return `<li><span>⚠️</span><span><b>${esc(e.unite.nom)}</b> (${e.cout} pts, bilan ${bilanTxt(e.rent)} contre toi) vise surtout ${esc(e.top.slice(0, 2).map((t) => t.cible.nom).join(", "))}.<br>${best ? `Réponse : <b>${esc(best.config.label)}</b> (≈ ${Math.round(eff * best.cout / 100)} pts détruits sur ${e.cout}, à ${posTxt(best.pos)}) ${lienDuel(iListe(best), e.unite, best.pos)}` : "Aucune de tes unités ne l'entame vraiment."}</span></li>`;
     }).join("")}</ul>
   </div></div>
   ${jeu === "tir" ? `<p style="font-size:13.5px;margin:6px 0 0">🎯 ${esc(nomF)} est une armée de tir : en scoring progressif, elle doit avancer pour marquer tôt et perd son avantage de distance.</p>` : ""}
-  <p class="muet" style="font-size:12px;margin:6px 0 0">Profils de base adverses ; menaces classées par rentabilité contre ta liste. Hypothèses à confronter à la partie.</p></div>`;
+  <p class="muet" style="font-size:12px;margin:6px 0 0">Profils de base adverses ; menaces classées par bilan de l'échange contre ta liste. Hypothèses à confronter à la partie.</p></div>`;
   return h;
 }
 function blocScenario(n) {
@@ -2786,26 +2804,26 @@ function duelDepuisListe(iListe, fac, iEnn, pos) {
 }
 function detailMatchup(m, rang, n) {
   if (!m) return "";
-  return `<h3>Contre ${esc(m.nom)} <span class="muet" style="font-weight:400">· ${rang}e matchup sur ${n} · rentabilité ${Math.round(m.rent)}</span></h3>
-  <div class="comp-zone"><table class="comp"><thead><tr><th>Unité</th><th>Attaque</th><th>Solidité</th><th>Rentabilité</th><th>Meilleures cibles</th><th>Cibles à éviter</th></tr></thead><tbody>` +
-    m.parUnite.slice().sort((a, b) => b.rent - a.rent).map((u) => `<tr><td class="nom">${esc(u.label)}</td><td class="n">${Math.round(u.att)}</td><td class="n">${solTxt(u.sol)}</td><td class="n"><b>${Math.round(u.rent)}</b></td><td style="font-size:12.5px">${esc(u.top.join(", "))}</td><td style="font-size:12.5px">${esc(u.flop.join(", "))}</td></tr>`).join("") + "</tbody></table></div>";
+  return `<h3>Contre ${esc(m.nom)} <span class="muet" style="font-weight:400">· ${rang}e matchup sur ${n} · bilan ${bilanTxt(m.rent)}</span></h3>
+  <div class="comp-zone"><table class="comp"><thead><tr><th>Unité</th><th>Dégâts pour 100 pts</th><th>Résistance</th><th>Bilan de l'échange</th><th>Meilleures cibles</th><th>Cibles à éviter</th></tr></thead><tbody>` +
+    m.parUnite.slice().sort((a, b) => b.rent - a.rent).map((u) => `<tr><td class="nom">${esc(u.label)}</td><td class="n">${Math.round(u.att)}</td><td class="n">${solTxt(u.sol)}</td><td class="n"><b>${bilanTxt(u.rent)}</b></td><td style="font-size:12.5px">${esc(u.top.join(", "))}</td><td style="font-size:12.5px">${esc(u.flop.join(", "))}</td></tr>`).join("") + "</tbody></table></div>";
 }
 function resumeListe() {
   const R = LST.res, st = R.structure;
   const L = [`Analyse automatique OPR Coach — ${R.faction}, ${st.total} pts (format ${R.format} pts), règles ${D.version}`, ""];
   L.push("Composition : " + R.composition.map((c) => (c.ok ? "OK " : "PROBLÈME ") + c.texte).join(" | "));
   L.push(`Structure : ${st.activations} activations, ${st.figurines} figurines, ${st.pv} PV ; rapides/Scout ${st.rapides} pts, réserves ${st.reserves} pts, avions ${st.avions} pts, Defense 5+/6+ sans Tough ${st.fragiles} pts ; ${st.round1} pts peuvent tenir un objectif au round 1.`);
-  L.push("Anti-char : " + (st.antiChar.join(", ") || "aucun") + (st.slayers.length ? " · Slayer : " + st.slayers.join(", ") : "") + " · Anti-horde : " + (st.antiHorde.join(", ") || "aucun"), "", "Unités (attaque / solidité / rentabilité, rang dans le jeu) :");
-  for (const u of R.unites) L.push(`- ${u.copies > 1 ? u.copies + "× " : ""}${u.label} (${u.cout} pts) : ${Math.round(u.att * u.cout / 100)} pts détruits par tour ; ${Math.round(u.att)} / ${solTxt(u.sol)} / ${Math.round(u.rent)} (${rangTxt(u.rangRent)}), distance idéale ${posTxt(u.pos)}${u.abri ? ` ; à l'abri (tir indirect caché) : solidité ${solTxt(u.abri.sol)}, rentabilité ${Math.round(u.abri.rent)}` : ""}${u.base ? ` ; profil de base ${u.base.cout} pts : ${Math.round(u.base.rent)}` : ""}`);
-  L.push("", "Matchups favorables : " + R.matchups.slice(0, 5).map((m) => `${m.nom} ${Math.round(m.rent)}`).join(", "));
-  L.push("Matchups difficiles : " + R.matchups.slice(-5).reverse().map((m) => `${m.nom} ${Math.round(m.rent)}`).join(", "));
+  L.push("Anti-char : " + (st.antiChar.join(", ") || "aucun") + (st.slayers.length ? " · Slayer : " + st.slayers.join(", ") : "") + " · Anti-horde : " + (st.antiHorde.join(", ") || "aucun"), "", "Unités (dégâts pour 100 pts / résistance / bilan de l'échange, rang dans le jeu) :");
+  for (const u of R.unites) L.push(`- ${u.copies > 1 ? u.copies + "× " : ""}${u.label} (${u.cout} pts) : ${Math.round(u.att * u.cout / 100)} pts détruits par tour ; ${Math.round(u.att)} / ${solTxt(u.sol)} / ${bilanTxt(u.rent)} (${rangTxt(u.rangRent)}), distance idéale ${posTxt(u.pos)}${u.abri ? ` ; à l'abri (tir indirect caché) : résistance ${solTxt(u.abri.sol)}, bilan ${bilanTxt(u.abri.rent)}` : ""}${u.base ? ` ; profil de base ${u.base.cout} pts : ${bilanTxt(u.base.rent)}` : ""}`);
+  L.push("", "Matchups favorables : " + R.matchups.slice(0, 5).map((m) => `${m.nom} ${bilanTxt(m.rent)}`).join(", "));
+  L.push("Matchups difficiles : " + R.matchups.slice(-5).reverse().map((m) => `${m.nom} ${bilanTxt(m.rent)}`).join(", "));
   L.push("", "Scénarios :");
   for (const sc of R.scenarios) L.push(`- ${sc.nom} (${sc.score}) : ` + sc.missions.map((m) => `${m.nom} — ${m.texte}`).join(" "));
   if (LST.adv) {
     const P = calculPlan(LST.adv);
-    L.push("", `Contre ${nomFac(LST.adv)} : rentabilité de la liste ${Math.round(R.matchups.find((m) => m.id === LST.adv).rent)}.`);
-    L.push("Mes unités clés : " + P.mine.slice().sort((a, b) => b.rent - a.rent).slice(0, 3).map((x) => `${x.config.label} ${Math.round(x.rent)}`).join(", "));
-    L.push("Ses menaces : " + P.leurs.slice().sort((a, b) => b.rent - a.rent).slice(0, 5).map((e) => `${e.unite.nom} ${Math.round(e.rent)} (vise ${e.top.slice(0, 2).map((t) => t.cible.nom).join(", ")})`).join(" ; "));
+    L.push("", `Contre ${nomFac(LST.adv)} : bilan de la liste ${bilanTxt(R.matchups.find((m) => m.id === LST.adv).rent)}.`);
+    L.push("Mes unités clés : " + P.mine.slice().sort((a, b) => b.rent - a.rent).slice(0, 3).map((x) => `${x.config.label} ${bilanTxt(x.rent)}`).join(", "));
+    L.push("Ses menaces : " + P.leurs.slice().sort((a, b) => b.rent - a.rent).slice(0, 5).map((e) => `${e.unite.nom} ${bilanTxt(e.rent)} (vise ${e.top.slice(0, 2).map((t) => t.cible.nom).join(", ")})`).join(" ; "));
   }
   if (LST.scen) L.push(`Scénario joué : ${R.scenarios.find((x) => String(x.n) === LST.scen).nom}.`);
   L.push("", "Pistes automatiques :", ...R.pistes.map((p) => "- " + p.texte), "", "Liste :", LST.texte.trim());
