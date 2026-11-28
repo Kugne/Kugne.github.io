@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Générateur de scénarios — OPR Coach</title>
+<style>
+:root {
+  --fond: #f6f5f2; --panneau: #ffffff; --bord: #e2dfd8; --texte: #23221f; --doux: #6b675f;
+  --accent: #8a3b2e; --accent-doux: #f3e6e2; --lien: #8a3b2e;
+  --zone-a: #7aa0dc; --zone-a-trait: #3f679f; --zone-b: #e0907a; --zone-b-trait: #a4523c;
+  --grille: #e4e1da; --table: #ffffff; --obj: #1f7a7a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #1b1a18; --panneau: #242320; --bord: #3a3833; --texte: #ecebe7; --doux: #a29e95;
+    --accent: #e08b78; --accent-doux: #3a2925; --lien: #e8a291;
+    --zone-a: #4d6fa3; --zone-a-trait: #9dbcec; --zone-b: #a65d48; --zone-b-trait: #f0b19f;
+    --grille: #3a3833; --table: #2c2b27; --obj: #5cc7c7;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--fond); color: var(--texte); }
+a { color: var(--lien); text-decoration: none; }
+a:hover { text-decoration: underline; }
+header { background: var(--panneau); border-bottom: 1px solid var(--bord); padding: 12px 24px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+header h1 { font-size: 19px; margin: 0; }
+header .sous { color: var(--doux); font-size: 12.5px; }
+.onglets { display: flex; gap: 4px; margin-left: auto; }
+.onglets a { padding: 6px 12px; color: var(--doux); border-bottom: 2px solid transparent; }
+.onglets a.actif { color: var(--accent); border-color: var(--accent); font-weight: 600; text-decoration: none; }
+.page { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; padding: 20px 24px 60px; max-width: 1280px; margin: 0 auto; }
+.filtres { background: var(--panneau); border: 1px solid var(--bord); border-radius: 12px; padding: 12px 16px 16px; align-self: start; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+.filtres h3 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .8px; color: var(--doux); margin: 14px 0 4px; }
+.filtres label { display: flex; align-items: center; gap: 7px; font-size: 14px; padding: 2px 0; cursor: pointer; }
+.filtres label small { color: var(--doux); }
+.filtres select { width: 100%; padding: 5px 6px; border: 1px solid var(--bord); border-radius: 6px; background: var(--fond); color: var(--texte); font: inherit; font-size: 13.5px; margin: 2px 0 4px; }
+.filtres details { border-top: 1px solid var(--bord); margin-top: 12px; padding-top: 6px; }
+.filtres details summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 4px 0; }
+.filtres .bloc-option { margin: 6px 0 10px 4px; padding-left: 10px; border-left: 2px solid var(--bord); }
+.compteur { margin: 14px 0 8px; font-size: 13.5px; color: var(--doux); }
+.compteur b { color: var(--texte); font-size: 18px; }
+.bouton { padding: 9px 16px; border-radius: 8px; border: 0; background: var(--accent); color: #fff; cursor: pointer; font: inherit; font-weight: 600; }
+.bouton:disabled { opacity: .45; cursor: default; }
+.bouton.large { width: 100%; font-size: 16px; }
+.bouton.secondaire { background: var(--fond); color: var(--texte); border: 1px solid var(--bord); font-weight: 500; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; align-items: center; }
+.actions .note { color: var(--doux); font-size: 13px; }
+.fiche { background: var(--panneau); border: 1px solid var(--bord); border-radius: 12px; padding: 18px 22px 20px; }
+.fiche h2 { margin: 0 0 6px; font-size: 24px; }
+.pastilles { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.pastille { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--accent-doux); color: var(--accent); font-weight: 600; }
+.pastille.neutre { background: var(--fond); color: var(--doux); border: 1px solid var(--bord); font-weight: 500; }
+.bloc { border-top: 1px solid var(--bord); padding: 10px 0 4px; }
+.bloc-tete { display: flex; align-items: center; gap: 8px; }
+.bloc-tete h3 { margin: 0; font-size: 16px; flex: 1; }
+.bloc-tete .titre-court { color: var(--doux); font-weight: 400; }
+.mini { border: 1px solid var(--bord); background: var(--fond); color: var(--texte); border-radius: 6px; padding: 3px 8px; cursor: pointer; font-size: 13px; }
+.mini.garde { background: var(--accent-doux); border-color: var(--accent); color: var(--accent); }
+.bloc ul { margin: 6px 0; padding-left: 20px; }
+.bloc li { margin: 3px 0; }
+.bloc p { margin: 6px 0; }
+.deux { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 18px; align-items: start; }
+svg.plan { width: 100%; height: auto; display: block; }
+.legende { display: flex; gap: 14px; font-size: 13px; color: var(--doux); margin-top: 6px; flex-wrap: wrap; }
+.legende span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.legende .la::before { background: var(--zone-a); } .legende .lb::before { background: var(--zone-b); }
+.legende .lo::before { background: var(--obj); border-radius: 50%; }
+.muet { color: var(--doux); }
+.vide { padding: 40px 20px; text-align: center; color: var(--doux); border: 1px dashed var(--bord); border-radius: 12px; }
+.refus { color: var(--accent); }
+table.t { border-collapse: collapse; width: 100%; font-size: 13.5px; margin: 6px 0 12px; }
+table.t th, table.t td { border-bottom: 1px solid var(--bord); padding: 5px 8px; text-align: left; vertical-align: top; }
+table.t th { color: var(--doux); font-weight: 600; font-size: 12.5px; }
+.biblio { grid-column: 1 / -1; }
+.biblio h2 { margin: 24px 0 6px; }
+.grille-zones { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px; }
+.carte { background: var(--panneau); border: 1px solid var(--bord); border-radius: 10px; padding: 10px 12px; }
+.carte h4 { margin: 0 0 6px; font-size: 14.5px; }
+.carte p { margin: 6px 0 0; font-size: 13px; color: var(--doux); }
+.source { font-size: 12px; color: var(--doux); margin-top: 14px; }
+@media (max-width: 860px) {
+  .page { grid-template-columns: 1fr; padding: 14px 16px 50px; }
+  .filtres { position: static; max-height: none; }
+  .deux { grid-template-columns: 1fr; }
+  header { padding: 10px 16px; }
+  .onglets { margin-left: 0; }
+}
+@media print {
+  @page { size: A4; margin: 10mm; }
+  body { background: #fff; color: #000; font-size: 11.5px; }
+  header, .filtres, .actions, .mini, .pas-imprime { display: none !important; }
+  .page { display: block; padding: 0; }
+  .fiche { border: 0; padding: 0; }
+  .fiche h2 { font-size: 19px; }
+  .bloc { break-inside: avoid; }
+  .deux { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🎲 Générateur de scénarios</h1>
+    <div class="sous">Grimdark Future 3.6.1 · <a id="retour" href="consultation.html">← OPR Coach</a></div>
+  </div>
+  <nav class="onglets">
+    <a href="#" data-onglet="generateur" class="actif">Générateur</a>
+    <a href="#" data-onglet="biblio">Bibliothèque</a>
+  </nav>
+</header>
+<div class="page" id="page"></div>
+<script>
+// Moteur du générateur de scénarios (OPR Grimdark Future 3.6).
+// Utilisé par la page scenarios.html et par les tests (node outils/test_scenarios.js).
+// Rien ici n'invente de règle : tout vient de donnees/scenarios/*.json.
+(function (racine) {
+  "use strict";
+
+  // Hasard reproductible : même graine, même tirage (pour le lien partagé et les tests).
+  function creerHasard(graine) {
+    let a = graine >>> 0;
+    const suivant = () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    return {
+      suivant,
+      de: (faces) => 1 + Math.floor(suivant() * faces),
+      choix: (liste) => liste[Math.floor(suivant() * liste.length)],
+    };
+  }
+
+  // Filtres par défaut : tout coché, options décochées.
+  function filtresParDefaut(D) {
+    return {
+      sources: ["advanced"].concat(D.complets.sources.map((s) => s.id)),
+      familles: D.deploiements.familles.map((f) => f.id),
+      types: D.missions.types.map((t) => t.id),
+      scores: ["fin", "progressif"],
+      durees: [4, 6],
+      armees: ["egales", "attaquant-25"],
+      mode: "egal",
+    };
+  }
+
+  function zonesFiltrees(D, f) {
+    return D.deploiements.zones.filter((z) => f.familles.includes(z.famille));
+  }
+
+  function missionsFiltrees(D, f) {
+    return D.missions.missions.filter((m) => f.types.includes(m.type) && f.scores.includes(m.score) &&
+      f.durees.includes(m.rounds) && f.armees.includes(m.armees));
+  }
+
+  function completsFiltres(D, f) {
+    return D.complets.scenarios.filter((s) => f.sources.includes(s.source) && f.scores.includes(s.score) && f.durees.includes(s.rounds));
+  }
+
+  // Toutes les combinaisons possibles avec ces filtres.
+  // Une mission à placement imposé ne prend pas de zone : elle compte une fois.
+  function combinaisons(D, f) {
+    const liste = [];
+    if (f.sources.includes("advanced")) {
+      const zones = zonesFiltrees(D, f);
+      for (const m of missionsFiltrees(D, f)) {
+        if (m.placement_impose) liste.push({ mission: m.id, zone: null });
+        else for (const z of zones) liste.push({ mission: m.id, zone: z.id });
+      }
+    }
+    for (const s of completsFiltres(D, f)) liste.push({ complet: s.id });
+    return liste;
+  }
+
+  function respecteVerrous(c, v) {
+    if (!v) return true;
+    if (v.complet) return c.complet === v.complet;
+    if (c.complet) return !v.mission && !v.zone;
+    if (v.mission && c.mission !== v.mission) return false;
+    if (v.zone && c.zone !== v.zone && c.zone !== null) return false;
+    return true;
+  }
+
+  // Tire un scénario de base (zone + mission, ou scénario complet).
+  // mode "egal" : chaque combinaison a la même chance.
+  // mode "livre" : on suit les dés du livre (D6 du type de mission, D6 de la mission, D6 de la zone).
+  function tirerBase(D, f, hasard, verrous) {
+    const toutes = combinaisons(D, f).filter((c) => respecteVerrous(c, verrous));
+    if (!toutes.length) return null;
+    if (f.mode !== "livre") return Object.assign({}, hasard.choix(toutes));
+
+    // Comme le livre : d'abord la source (Advanced ou un recueil), à chances égales.
+    const sources = [...new Set(toutes.map((c) => (c.complet ? D.complets.scenarios.find((s) => s.id === c.complet).source : "advanced")))];
+    const source = hasard.choix(sources);
+    if (source !== "advanced") {
+      return Object.assign({}, hasard.choix(toutes.filter((c) => c.complet && D.complets.scenarios.find((s) => s.id === c.complet).source === source)));
+    }
+    const briques = toutes.filter((c) => !c.complet);
+    const missionDe = (id) => D.missions.missions.find((m) => m.id === id);
+    // Type de mission : 1-2 / 3-4 / 5-6, parmi les types qui restent possibles.
+    const types = [...new Set(briques.map((c) => missionDe(c.mission).type))];
+    const type = hasard.choix(types);
+    const missions = [...new Set(briques.filter((c) => missionDe(c.mission).type === type).map((c) => c.mission))];
+    const mission = hasard.choix(missions);
+    const avecZone = briques.filter((c) => c.mission === mission);
+    if (avecZone[0].zone === null) return { mission, zone: null };
+    // Famille puis zone, à chances égales parmi ce qui est coché.
+    const zoneDe = (id) => D.deploiements.zones.find((z) => z.id === id);
+    const familles = [...new Set(avecZone.map((c) => zoneDe(c.zone).famille))];
+    const famille = hasard.choix(familles);
+    return hasard.choix(avecZone.filter((c) => zoneDe(c.zone).famille === famille));
+  }
+
+  // ---------- Options ----------
+
+  function tirerSideMissions(D, opts, base, hasard) {
+    const S = D.sideMissions;
+    const mission = base.mission ? D.missions.missions.find((m) => m.id === base.mission) : null;
+    if (!mission) return { refus: "Pas de side-missions sur un scénario complet : il a son propre score." };
+    const cats = S.categories.filter((c) => !opts.categories || opts.categories.includes(c.id));
+    if (!cats.length) return { refus: "Aucune catégorie de side-missions cochée." };
+    let mode = opts.mode || "aleatoire";
+    const madDash = ["mad-aleatoire", "shared-dash", "hidden-dash", "cumulative-dash"].includes(mode);
+    if (madDash && mission.score !== "progressif") {
+      return { refus: "Mad Dash ne se joue qu'avec un score progressif : choisis une mission Progressive Scoring ou un autre mode." };
+    }
+    const tirerUne = (deja) => {
+      for (let i = 0; i < 50; i++) {
+        const c = hasard.choix(cats);
+        const m = c.missions[hasard.de(6) - 1];
+        if (!deja.includes(m.nom)) return { categorie: c.nom, nom: m.nom, texte: m.texte };
+      }
+      return null;
+    };
+    if (madDash) {
+      if (mode === "mad-aleatoire") mode = S.mad_dash[hasard.de(3) - 1].id;
+      return { madDash: S.mad_dash.find((m) => m.id === mode) };
+    }
+    if (mode === "aleatoire") mode = S.modes[hasard.de(3) - 1].id;
+    const m = S.modes.find((x) => x.id === mode);
+    let sel = opts.selection || "aleatoire";
+    if (sel === "aleatoire") sel = S.selections[hasard.de(3) - 1].id;
+    const selection = S.selections.find((x) => x.id === sel);
+    const res = { mode: m, selection };
+    if (sel === "randomized") {
+      const pris = [];
+      const prendre = (n) => {
+        const l = [];
+        for (let i = 0; i < n; i++) { const x = tirerUne(pris); if (x) { pris.push(x.nom); l.push(x); } }
+        return l;
+      };
+      res.partagees = prendre(m.partagees * 2);
+      res.joueur1 = prendre(m.cachees);
+      res.joueur2 = prendre(m.cachees);
+    } else if (sel === "limited") {
+      const cat = () => hasard.choix(cats).nom;
+      res.categories = {
+        partagees: Array.from({ length: m.partagees * 2 }, cat),
+        joueur1: Array.from({ length: m.cachees }, cat),
+        joueur2: Array.from({ length: m.cachees }, cat),
+      };
+    }
+    return res;
+  }
+
+  function tirerTerrain(D, opts, hasard) {
+    const T = D.terrain;
+    const res = {};
+    let p = opts.placement || "aleatoire";
+    if (p !== "aucun") {
+      if (p === "aleatoire") p = T.placements[hasard.de(6) - 1].id;
+      res.placement = T.placements.find((x) => x.id === p);
+      if (p === "alternating-restricted") res.restriction = T.restrictions[hasard.de(6) - 1];
+    }
+    let pl = opts.planete || "aleatoire";
+    if (pl !== "aucune") {
+      if (pl === "aleatoire") pl = hasard.choix(T.planetes).id;
+      const planete = T.planetes.find((x) => x.id === pl);
+      const n = hasard.de(3) + hasard.de(3) + hasard.de(3) + hasard.de(3);
+      const compte = {};
+      for (let i = 0; i < n; i++) {
+        const r = hasard.de(6) + hasard.de(6);
+        const ligne = planete.table.find((t) => t["2d6"] === r);
+        compte[ligne.nom] = compte[ligne.nom] || { nom: ligne.nom, regle: ligne.regle, nombre: 0 };
+        compte[ligne.nom].nombre++;
+      }
+      res.planete = { id: planete.id, nom: planete.nom, base: planete.base, apres: planete.apres || "", supplements: n, decors: Object.values(compte) };
+    }
+    if (opts.armee) {
+      const A = T.terrain_armee;
+      res.armee = [1, 2].map(() => ({ battle: A.battle[hasard.de(6) - 1], relic: A.relic[hasard.de(6) - 1] }));
+    }
+    return res;
+  }
+
+  function tirerEffets(D, opts, hasard) {
+    const E = D.effets;
+    const res = {};
+    let c = opts.condition || "aleatoire";
+    if (c !== "aucune") {
+      let famille = c;
+      if (c === "aleatoire") {
+        const d3 = hasard.de(3);
+        famille = d3 === 1 ? null : d3 === 2 ? "geological" : "mysterious";
+      }
+      res.condition = famille ? Object.assign({ famille: famille === "geological" ? "Geological" : "Mysterious" }, E.conditions[famille][hasard.de(6) - 1]) : { aucune: true };
+    }
+    if (opts.decors) res.decors = true;
+    if (opts.objectifs) res.objectifs = true;
+    if (opts.evenements) res.evenements = true;
+    return res;
+  }
+
+  // Tirage complet : base + options cochées. « garder » liste les morceaux à ne pas retirer.
+  function tirer(D, f, options, graine, precedent, garder) {
+    const hasard = creerHasard(graine);
+    garder = garder || [];
+    const p = precedent || {};
+    const verrous = {};
+    if (p.base) {
+      if (garder.includes("mission") && p.base.mission) verrous.mission = p.base.mission;
+      if (garder.includes("zone") && p.base.zone) verrous.zone = p.base.zone;
+      if (garder.includes("complet") && p.base.complet) verrous.complet = p.base.complet;
+    }
+    let base = tirerBase(D, f, hasard, verrous);
+    if (!base && Object.keys(verrous).length) base = tirerBase(D, f, hasard, {});
+    const r = { graine, base };
+    if (!base) return r;
+    const o = options || {};
+    if (o.side && o.side.actif) r.side = garder.includes("side") && p.side ? p.side : tirerSideMissions(D, o.side, base, hasard);
+    if (o.terrain && o.terrain.actif) r.terrain = garder.includes("terrain") && p.terrain ? p.terrain : tirerTerrain(D, o.terrain, hasard);
+    if (o.effets && o.effets.actif) r.effets = garder.includes("effets") && p.effets ? p.effets : tirerEffets(D, o.effets, hasard);
+    return r;
+  }
+
+  // Zones et objectifs à dessiner pour un tirage.
+  function plan(D, base) {
+    if (!base) return null;
+    if (base.complet) {
+      const s = D.complets.scenarios.find((x) => x.id === base.complet);
+      return { A: s.zones.A, B: s.zones.B, objectifs: s.objectifs || [], special: [] };
+    }
+    const m = D.missions.missions.find((x) => x.id === base.mission);
+    if (base.zone) {
+      const z = D.deploiements.zones.find((x) => x.id === base.zone);
+      return { A: z.A, B: z.B, objectifs: [], special: m.plan_special || [] };
+    }
+    return { A: [], B: [], objectifs: [], special: m.plan_special || [] };
+  }
+
+  // Le tirage tient dans l'adresse de la page (#t=...) pour être partagé.
+  function encoder(objet) {
+    const json = JSON.stringify(objet);
+    const b = typeof btoa === "function" ? btoa(unescape(encodeURIComponent(json))) : Buffer.from(json, "utf8").toString("base64");
+    return b.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function decoder(texte) {
+    const b = texte.replace(/-/g, "+").replace(/_/g, "/");
+    const json = typeof atob === "function" ? decodeURIComponent(escape(atob(b))) : Buffer.from(b, "base64").toString("utf8");
+    return JSON.parse(json);
+  }
+
+  const api = { creerHasard, filtresParDefaut, combinaisons, tirerBase, tirerSideMissions, tirerTerrain, tirerEffets, tirer, plan, encoder, decoder,
+    zonesFiltrees, missionsFiltrees, completsFiltres };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else racine.Scenarios = api;
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+<script>
+"use strict";
+const D = {"deploiements":{"titre":"Zones de déploiement","source":"GF - Advanced Rulebook v3.6.0","version_regles":"GF 3.6","unite":"pouces ; table de 72 x 48, origine en haut à gauche","familles":[{"id":"standard","nom":"Standard","texte":"Équilibrées, jeu classique."},{"id":"strategic","nom":"Strategic","texte":"Équilibrées, avec un twist qui demande de réfléchir."},{"id":"asymmetric","nom":"Asymmetric","texte":"Déséquilibrées : un camp est entouré ou désavantagé."}],"regle_asymetrique":"Déploiements asymétriques : un roll-off décide qui prend la zone A ou la zone B (choix d'Adrien, 27/11/2026).","note":"Tracés lus sur les schémas (quadrillage de 6\"), validés par Adrien le 27/11/2026.","zones":[{"id":"front-line","nom":"Front Line","famille":"standard","d6":1,"page":21,"A":[[[0,0],[72,0],[72,12],[0,12]]],"B":[[[0,36],[72,36],[72,48],[0,48]]],"resume":"Bandes de 12\" le long des deux grands bords. C'est le déploiement des règles de base."},{"id":"ground-war","nom":"Ground War","famille":"standard","d6":2,"page":21,"A":[[[0,0],[24,0],[24,48],[0,48]]],"B":[[[48,0],[72,0],[72,48],[48,48]]],"resume":"Bandes de 24\" le long des deux petits bords."},{"id":"side-battle","nom":"Side Battle","famille":"standard","d6":3,"page":21,"A":[[[0,12],[0,48],[48,48]]],"B":[[[24,0],[72,0],[72,36]]],"resume":"Deux triangles opposés, séparés par une bande en diagonale."},{"id":"disordered","nom":"Disordered","famille":"standard","d6":4,"page":21,"A":[[[0,0],[36,0],[0,24]],[[36,0],[72,0],[72,24]]],"B":[[[0,24],[0,48],[36,48]],[[72,24],[72,48],[36,48]]],"resume":"Chaque camp a les deux coins d'un grand bord, autour d'un losange central."},{"id":"spearhead","nom":"Spearhead","famille":"standard","d6":5,"page":21,"A":[[[0,0],[24,24],[0,48]]],"B":[[[72,0],[48,24],[72,48]]],"resume":"Deux pointes sur les petits bords, à 24\" l'une de l'autre."},{"id":"opposing-forces","nom":"Opposing Forces","famille":"standard","d6":6,"page":21,"A":[[[0,0],[24,0],[24,24],[0,24]]],"B":[[[48,24],[72,24],[72,48],[48,48]]],"resume":"Deux carrés de 24\" x 24\" dans des coins opposés."},{"id":"no-mans-land","nom":"No Man's Land","famille":"strategic","d6":1,"page":22,"A":[[[0,0],[72,0],[72,6],[0,6]]],"B":[[[0,42],[72,42],[72,48],[0,48]]],"resume":"Bandes de 6\" le long des grands bords : 36\" entre les armées."},{"id":"long-haul","nom":"Long Haul","famille":"strategic","d6":2,"page":22,"A":[[[0,0],[12,0],[12,48],[0,48]]],"B":[[[60,0],[72,0],[72,48],[60,48]]],"resume":"Bandes de 12\" le long des petits bords : 48\" entre les armées."},{"id":"flank-assault","nom":"Flank Assault","famille":"strategic","d6":3,"page":22,"A":[[[0,0],[72,0],[72,24],[60,24],[60,12],[0,12]]],"B":[[[0,24],[12,24],[12,36],[72,36],[72,48],[0,48]]],"resume":"Bandes de 12\" sur les grands bords, avec un décroché de 24\" sur un flanc."},{"id":"frontal-clash","nom":"Frontal Clash","famille":"strategic","d6":4,"page":22,"A":[[[0,0],[72,0],[72,6],[48,6],[48,12],[24,12],[24,6],[0,6]]],"B":[[[0,42],[24,42],[24,36],[48,36],[48,42],[72,42],[72,48],[0,48]]],"resume":"Bandes de 6\" avec une avancée centrale de 24\" de large et 12\" de profondeur."},{"id":"tactical-push","nom":"Tactical Push","famille":"strategic","d6":5,"page":22,"A":[[[0,0],[18,0],[18,12],[24,12],[24,36],[18,36],[18,48],[0,48]]],"B":[[[72,0],[54,0],[54,12],[48,12],[48,36],[54,36],[54,48],[72,48]]],"resume":"Bandes de 18\" sur les petits bords, avec une avancée à 24\" au milieu."},{"id":"meeting-engagement","nom":"Meeting Engagement","famille":"strategic","d6":6,"page":22,"A":[[[0,0],[24,0],[24,12],[0,12]],[[48,0],[72,0],[72,12],[48,12]]],"B":[[[0,36],[24,36],[24,48],[0,48]],[[48,36],[72,36],[72,48],[48,48]]],"resume":"Chaque camp a deux rectangles de 24\" x 12\" dans les coins d'un grand bord."},{"id":"open-warzone","nom":"Open Warzone","famille":"asymmetric","d6":1,"page":23,"A":[[[0,0],[72,0],[72,18],[0,18]]],"B":[[[0,42],[72,42],[72,48],[0,48]]],"resume":"A a une bande de 18\", B une bande de 6\"."},{"id":"pushback","nom":"Pushback","famille":"asymmetric","d6":2,"page":23,"A":[[[0,0],[12,0],[12,48],[0,48]]],"B":[[[36,0],[72,0],[72,48],[36,48]]],"resume":"A a une bande de 12\", B la moitié de la table (36\")."},{"id":"cornered","nom":"Cornered","famille":"asymmetric","d6":3,"page":23,"A":[[[0,24],[24,24],[24,48],[0,48]]],"B":[[[0,0],[72,0],[72,48],[48,48],[48,12],[0,12]]],"resume":"A est coincé dans un coin de 24\" x 24\", B l'entoure en L."},{"id":"encircled","nom":"Encircled","famille":"asymmetric","d6":4,"page":23,"A":[[[0,0],[72,0],[72,48],[66,48],[66,6],[6,6],[6,48],[0,48]]],"B":[[[24,24],[48,24],[48,48],[24,48]]],"resume":"A entoure la table en U (6\"), B est au milieu d'un grand bord (24\" x 24\")."},{"id":"behind-enemy-lines","nom":"Behind Enemy Lines","famille":"asymmetric","d6":5,"page":23,"A":[[[0,18],[48,18],[48,30],[0,30]]],"B":[[[0,0],[72,0],[72,48],[0,48],[0,42],[60,42],[60,6],[0,6]]],"resume":"A est une colonne de 48\" x 12\" au milieu, B l'entoure en U."},{"id":"lightning-strike","nom":"Lightning Strike","famille":"asymmetric","d6":6,"page":23,"A":[[[0,0],[24,0],[0,24]],[[0,24],[24,48],[0,48]]],"B":[[[48,0],[72,0],[72,48],[48,48],[24,24]]],"resume":"A a deux triangles de coin, B un grand chevron qui pointe vers lui."}]},"missions":{"titre":"Missions","source":"GF - Advanced Rulebook v3.6.0","version_regles":"GF 3.6","types":[{"id":"face-off","nom":"Face-Off","d6":"1-2"},{"id":"progressive","nom":"Progressive Scoring","d6":"3-4"},{"id":"attack-defend","nom":"Attack & Defend","d6":"5-6"}],"regles_communes":["Placer les objectifs : roll-off, le gagnant choisit qui place le premier ; puis on alterne, hors des zones de déploiement et à plus de 9\" des autres objectifs (sauf si la mission dit autre chose).","Prendre un objectif : à la fin de chaque round, une unité à 3\" ou moins d'un objectif sans ennemi à 3\" le prend. Il reste acquis même si l'unité s'en va ; s'il est contesté par les deux camps, il redevient neutre.","Ordre : tirer d'abord le déploiement, puis la mission, puis faire le roll-off pour choisir sa zone.","Attack & Defend : le gagnant du roll-off de déploiement choisit d'être attaquant ou défenseur."],"page_regles_communes":24,"missions":[{"id":"duel","nom":"Duel","type":"face-off","d6":1,"page":24,"rounds":4,"score":"fin","armees":"egales","placement_impose":false,"objectifs":"D3+2 objectifs.","regles":[],"victoire":"Après 4 rounds, celui qui contrôle le plus d'objectifs gagne. C'est la mission des règles de base."},{"id":"seize-ground","nom":"Seize Ground","type":"face-off","d6":2,"page":24,"rounds":4,"score":"fin","armees":"egales","placement_impose":false,"objectifs":"4 objectifs : on coupe la zone hors déploiement en 4 quarts égaux et on place un objectif au centre de chacun.","regles":[],"victoire":"Après 4 rounds, celui qui contrôle le plus d'objectifs gagne."},{"id":"relic-hunt","nom":"Relic Hunt","type":"face-off","d6":3,"page":24,"rounds":4,"score":"fin","armees":"egales","placement_impose":false,"objectifs":"3 objectifs.","regles":["Une unité qui prend un objectif le retire de la table et le porte. Si elle est Shaken ou détruite, l'objectif tombe à 1\" d'elle (placé par l'adversaire)."],"victoire":"Après 4 rounds, celui qui contrôle le plus d'objectifs gagne."},{"id":"sabotage","nom":"Sabotage","type":"face-off","d6":4,"page":24,"rounds":4,"score":"fin","armees":"egales","placement_impose":false,"objectifs":"1 objectif par joueur, sur le bord de sa zone de déploiement, à plus de 9\" du bord de table.","regles":["Chaque objectif appartient à celui qui l'a posé. Si une unité prend l'objectif ennemi, il est détruit et retiré."],"victoire":"Après 4 rounds, gagne celui qui a détruit l'objectif ennemi en gardant le sien intact."},{"id":"breakthrough","nom":"Breakthrough","type":"face-off","d6":5,"page":24,"rounds":4,"score":"fin","armees":"egales","placement_impose":false,"objectifs":"2 objectifs par joueur, dans sa propre zone de déploiement, à plus de 9\" du bord de la zone et à plus de 9\" de son autre objectif.","regles":[],"victoire":"Après 4 rounds, celui qui contrôle le plus d'objectifs gagne."},{"id":"king-of-the-hill","nom":"King of the Hill","type":"face-off","d6":6,"page":24,"rounds":4,"score":"fin","armees":"egales","placement_impose":false,"objectifs":"1 seul objectif, à plus de 9\" des zones de déploiement et des bords de table.","regles":[],"victoire":"Après 4 rounds, celui qui contrôle l'objectif gagne."},{"id":"pitched-battle","nom":"Pitched Battle","type":"progressive","d6":1,"page":25,"rounds":4,"score":"progressif","armees":"egales","placement_impose":false,"objectifs":"D3+2 objectifs.","regles":["À la fin de chaque round, X VP par objectif contrôlé (X = numéro du round)."],"victoire":"Après 4 rounds, celui qui a le plus de VP gagne."},{"id":"domination","nom":"Domination","type":"progressive","d6":2,"page":25,"rounds":4,"score":"progressif","armees":"egales","placement_impose":false,"objectifs":"4 objectifs, au centre de chaque quart de la zone hors déploiement (comme Seize Ground).","regles":["À la fin de chaque round, X VP par objectif contrôlé (X = numéro du round)."],"victoire":"Après 4 rounds, celui qui a le plus de VP gagne."},{"id":"capture-hold","nom":"Capture & Hold","type":"progressive","d6":3,"page":25,"rounds":4,"score":"progressif","armees":"egales","placement_impose":false,"objectifs":"3 objectifs.","regles":["Une unité qui prend un objectif le retire de la table et le porte. Si elle est Shaken ou détruite, l'objectif tombe à 1\" d'elle (placé par l'adversaire).","À la fin de chaque round, X VP par objectif contrôlé (X = numéro du round)."],"victoire":"Après 4 rounds, celui qui a le plus de VP gagne."},{"id":"demolition","nom":"Demolition","type":"progressive","d6":4,"page":25,"rounds":4,"score":"progressif","armees":"egales","placement_impose":false,"objectifs":"1 objectif par joueur, sur le bord de sa zone de déploiement, à plus de 9\" du bord de table.","regles":["Chaque objectif appartient à celui qui l'a posé. Si une unité prend l'objectif ennemi, il est détruit et retiré.","À la fin de chaque round : X VP si son objectif n'est pas détruit, et X VP au round où l'on détruit celui d'en face (X = numéro du round)."],"victoire":"Après 4 rounds, celui qui a le plus de VP gagne."},{"id":"headquarters","nom":"Headquarters","type":"progressive","d6":5,"page":25,"rounds":4,"score":"progressif","armees":"egales","placement_impose":false,"objectifs":"2 objectifs par joueur, dans sa propre zone, à plus de 9\" du bord de la zone et de son autre objectif.","regles":["À la fin de chaque round, X VP par objectif contrôlé (X = numéro du round)."],"victoire":"Après 4 rounds, celui qui a le plus de VP gagne."},{"id":"mosh-pit","nom":"Mosh Pit","type":"progressive","d6":6,"page":25,"rounds":4,"score":"progressif","armees":"egales","placement_impose":false,"objectifs":"1 seul objectif, à plus de 9\" des zones de déploiement et des bords de table.","regles":["À la fin de chaque round : X VP à celui qui contrôle l'objectif, plus X VP s'il a été le premier à le prendre (X = numéro du round)."],"victoire":"Après 4 rounds, celui qui a le plus de VP gagne."},{"id":"the-raid","nom":"The Raid","type":"attack-defend","d6":1,"page":26,"rounds":6,"score":"fin","armees":"attaquant-25","placement_impose":true,"objectifs":"Le défenseur place 1 objectif à 12\" ou moins du centre.","regles":[],"victoire":"Après 6 rounds, celui qui contrôle l'objectif gagne.","mise_en_place":["Le défenseur déploie la moitié de ses unités à 12\" ou moins de l'objectif.","L'attaquant déploie toutes ses unités à 12\" ou moins de n'importe quel bord.","Le défenseur déploie le reste n'importe où, à plus de 12\" des ennemis et de l'objectif."],"plan_special":[{"forme":"cercle","cx":36,"cy":24,"r":12,"camp":"D","texte":"Objectif à 12\" du centre"},{"forme":"bord","largeur":12,"camp":"A","texte":"Attaquant : à 12\" d'un bord"}]},{"id":"smash-grab","nom":"Smash & Grab","type":"attack-defend","d6":2,"page":26,"rounds":6,"score":"fin","armees":"attaquant-25","placement_impose":false,"objectifs":"Le défenseur place D3+2 objectifs et note en secret un piège et une relique.","regles":["Quand une unité de l'attaquant prend un objectif, le défenseur révèle ce que c'est. Piège : l'unité prend 2D3 touches. Ni piège ni relique : l'objectif est retiré.","La relique est portée par l'unité qui la prend. Si elle est Shaken ou détruite, la relique tombe à 1\" (placée par l'adversaire)."],"victoire":"Après 6 rounds, l'attaquant gagne si la relique est à 6\" ou moins d'un bord de table, sinon le défenseur gagne."},{"id":"ambush","nom":"Ambush","type":"attack-defend","d6":3,"page":26,"rounds":6,"score":"fin","armees":"egales","placement_impose":true,"objectifs":"D3 objectifs, en commençant par le défenseur.","regles":[],"victoire":"Après 6 rounds, celui qui contrôle le plus d'objectifs gagne.","mise_en_place":["Le défenseur déploie la moitié de ses unités dans sa zone de déploiement.","L'attaquant déploie toutes ses unités n'importe où, à plus de 12\" des ennemis mais à 6\" ou moins d'une autre unité amie.","Le défenseur déploie le reste n'importe où, à plus de 12\" des ennemis."]},{"id":"last-stand","nom":"Last Stand","type":"attack-defend","d6":4,"page":26,"rounds":6,"score":"fin","armees":"egales","placement_impose":true,"objectifs":"Le défenseur place 1 objectif à 12\" ou moins du centre.","regles":["Quand une unité de l'attaquant est détruite pour la première fois, elle passe en réserve. Au début de chaque round, l'attaquant lance un dé par unité en réserve : sur 6, elle revient à 12\" ou moins d'un bord.","Une unité ne revient qu'une fois. Si l'attaquant n'a plus d'unité sur table au début d'un round, ses réserves sont détruites."],"victoire":"Après 6 rounds, celui qui contrôle l'objectif gagne.","mise_en_place":["Le défenseur déploie toutes ses unités à 12\" ou moins du centre.","L'attaquant déploie toutes ses unités à 12\" ou moins de n'importe quel bord."],"plan_special":[{"forme":"cercle","cx":36,"cy":24,"r":12,"camp":"D","texte":"Défenseur : à 12\" du centre"},{"forme":"bord","largeur":12,"camp":"A","texte":"Attaquant : à 12\" d'un bord"}]},{"id":"vip-escort","nom":"VIP Escort","type":"attack-defend","d6":5,"page":26,"rounds":6,"score":"fin","armees":"egales","placement_impose":true,"objectifs":"Le défenseur place 1 objectif à 6\" ou moins d'un bord.","regles":["Au début de chaque round, si le défenseur contrôle l'objectif, il peut le déplacer de 12\" au plus dans n'importe quelle direction."],"victoire":"Après 6 rounds, le défenseur gagne si l'objectif est à 6\" ou moins du bord opposé à celui de départ, sinon l'attaquant gagne.","mise_en_place":["Le défenseur déploie toutes ses unités à 12\" ou moins de l'objectif.","L'attaquant déploie toutes ses unités à 12\" ou moins de n'importe quel bord, à plus de 12\" des ennemis."]},{"id":"the-rescue","nom":"The Rescue","type":"attack-defend","d6":6,"page":26,"rounds":6,"score":"fin","armees":"attaquant-25","placement_impose":true,"objectifs":"Le défenseur place 1 objectif à 12\" ou moins du centre.","regles":["Une unité de l'attaquant qui prend l'objectif le porte. Si elle est Shaken ou détruite, il tombe à 6\" (placé par le défenseur).","Au début de chaque round à partir du 2e, chaque joueur lance un dé par unité en réserve : sur 4+, elle arrive à 12\" ou moins d'un bord, à plus de 12\" des ennemis et de l'objectif."],"victoire":"Après 6 rounds, l'attaquant gagne si l'objectif est à 6\" ou moins d'un bord, sinon le défenseur gagne.","mise_en_place":["Chaque joueur ne déploie que la moitié de ses unités au plus ; le reste est en réserve."],"plan_special":[{"forme":"cercle","cx":36,"cy":24,"r":12,"camp":"D","texte":"Objectif à 12\" du centre"},{"forme":"bord","largeur":12,"camp":"R","texte":"Réserves : arrivent à 12\" d'un bord"}]}]},"sideMissions":{"titre":"Side-missions","source":"GF - Advanced Rulebook v3.6.0","pages":[27,28],"version_regles":"GF 3.6","modes":[{"d3":1,"id":"shared","nom":"Shared","texte":"Chaque joueur choisit 2 side-missions à découvert ; les deux joueurs peuvent réussir n'importe laquelle.","partagees":2,"cachees":0},{"d3":2,"id":"hidden","nom":"Hidden","texte":"Chaque joueur choisit 3 side-missions en secret ; chacun ne peut réussir que les siennes.","partagees":0,"cachees":3},{"d3":3,"id":"shared-hidden","nom":"Shared + Hidden","texte":"Chaque joueur choisit 1 side-mission à découvert (faisable par les deux), puis 1 en secret (seulement pour lui).","partagees":1,"cachees":1}],"choix_decouvert":"À découvert : roll-off, puis on choisit une side-mission chacun à tour de rôle, en commençant par le gagnant.","selections":[{"d3":1,"id":"free","nom":"Free","texte":"On choisit librement dans toutes les catégories."},{"d3":2,"id":"limited","nom":"Limited","texte":"Pour chaque side-mission, on tire d'abord la catégorie au D6, puis on choisit librement dedans."},{"d3":3,"id":"randomized","nom":"Randomized","texte":"Pour chaque side-mission, on tire la catégorie au D6, puis la side-mission au D6."}],"mad_dash":[{"d3":1,"id":"shared-dash","nom":"Shared Dash","texte":"Au début de chaque round, on tire une side-mission que les deux joueurs peuvent réussir ce round-là. Elle est défaussée si personne ne la réussit."},{"d3":2,"id":"hidden-dash","nom":"Hidden Dash","texte":"Au début de chaque round, chaque joueur tire en secret une side-mission que lui seul peut réussir ce round-là. Elle est défaussée si elle n'est pas réussie."},{"d3":3,"id":"cumulative-dash","nom":"Cumulative Dash","texte":"Au début de chaque round, on tire une side-mission que les deux joueurs peuvent réussir à n'importe quel round. Elle reste jusqu'à ce qu'elle soit réussie."}],"regles":["Une side-mission impossible à réussir (par exemple aucun Hero en face) se relance.","Avec des side-missions, on ne gagne plus par la condition de la mission : on compte des VP. Objectifs contrôlés en fin de partie : 3 VP s'il y a 1 objectif, 2 VP chacun s'il y en a 2, 1 VP chacun s'il y en a 3 ou plus. Chaque side-mission réussie vaut X VP, X = numéro du dernier round.","En score progressif, les objectifs rapportent à chaque fin de round : 3×X VP s'il y a 1 objectif, 2×X chacun s'il y en a 2, X chacun s'il y en a 3 ou plus (X = numéro du round)."],"regles_mad_dash":["Mad Dash ne se joue qu'avec un score progressif.","Une side-mission vaut X VP à la fin du round où elle est réussie (X = numéro du round).","Les side-missions Tactical Genius doivent être réussies au round où elles comptent ; les autres peuvent compter même si elles ont été réussies avant."],"categories":[{"d6":1,"id":"tactical-genius","nom":"Tactical Genius","missions":[{"d6":1,"nom":"Mislead","texte":"Ne contrôler aucun objectif."},{"d6":2,"nom":"Fortify","texte":"Contrôler un seul objectif."},{"d6":3,"nom":"Seize","texte":"Contrôler la plupart des objectifs."},{"d6":4,"nom":"Rule","texte":"Contrôler plus d'objectifs que l'adversaire."},{"d6":5,"nom":"Dominate","texte":"L'ennemi ne contrôle aucun objectif."},{"d6":6,"nom":"Equalize","texte":"Contrôler autant d'objectifs que l'adversaire."}]},{"d6":2,"id":"field-marshal","nom":"Field Marshal","missions":[{"d6":1,"nom":"Control","texte":"Avoir au moins une unité entièrement à 6\" ou moins du centre."},{"d6":2,"nom":"Intimidate","texte":"Aucune unité ennemie entièrement à 6\" ou moins du centre."},{"d6":3,"nom":"Overrun","texte":"Avoir au moins une unité entièrement dans chaque quart de table."},{"d6":4,"nom":"Spread Out","texte":"Avoir au moins une unité à 12\" ou moins de chaque coin."},{"d6":5,"nom":"Invade","texte":"Avoir au moins deux unités entièrement dans la zone de déploiement ennemie."},{"d6":6,"nom":"Defend","texte":"Aucune unité ennemie entièrement dans sa propre zone de déploiement."}]},{"d6":3,"id":"astute-strategist","nom":"Astute Strategist","missions":[{"d6":1,"nom":"Rush","texte":"Être le premier à détruire une unité ennemie."},{"d6":2,"nom":"Finalize","texte":"Être le dernier à détruire une unité ennemie."},{"d6":3,"nom":"Conserve","texte":"Garder en vie au moins 50 % de ses unités."},{"d6":4,"nom":"Erode","texte":"Détruire au moins 50 % des unités ennemies."},{"d6":5,"nom":"Terrify","texte":"Au moins deux unités ennemies ont raté un test de Morale causé par ses unités."},{"d6":6,"nom":"Hex","texte":"Réussir au moins quatre sorts."}]},{"d6":4,"id":"combat-master","nom":"Combat Master","missions":[{"d6":1,"nom":"Slaughter","texte":"Détruire au moins trois unités ennemies de 5+ figurines."},{"d6":2,"nom":"Wipe Out","texte":"Détruire plus d'unités de 5+ figurines que l'adversaire."},{"d6":3,"nom":"Exterminate","texte":"Détruire l'unité ennemie de 5+ figurines qui a le plus de figurines (une seule si égalité)."},{"d6":4,"nom":"Butcher","texte":"Détruire l'unité ennemie de 5+ figurines la plus chère (une seule si égalité)."},{"d6":5,"nom":"Eradicate","texte":"Détruire l'unité ennemie de 5+ figurines la moins chère (une seule si égalité)."},{"d6":6,"nom":"Massacre","texte":"Tuer au moins vingt figurines ennemies."}]},{"d6":5,"id":"monster-hunter","nom":"Monster Hunter","missions":[{"d6":1,"nom":"Eliminate","texte":"Détruire au moins deux unités ennemies Tough(9+)."},{"d6":2,"nom":"Destroy","texte":"Détruire plus d'unités Tough(9+) que l'adversaire."},{"d6":3,"nom":"Obliterate","texte":"Détruire l'unité ennemie au plus haut Tough, Tough(9+) minimum (une seule si égalité)."},{"d6":4,"nom":"Erase","texte":"Détruire l'unité ennemie Tough(9+) la plus chère (une seule si égalité)."},{"d6":5,"nom":"Annihilate","texte":"Détruire l'unité ennemie Tough(9+) la moins chère (une seule si égalité)."},{"d6":6,"nom":"Decimate","texte":"Infliger au moins douze blessures à une seule unité Tough(18+)."}]},{"d6":6,"id":"heroic-general","nom":"Heroic General","missions":[{"d6":1,"nom":"Slay","texte":"Détruire au moins deux Heroes ennemis."},{"d6":2,"nom":"Execute","texte":"Détruire plus de Heroes que l'adversaire."},{"d6":3,"nom":"Terminate","texte":"Détruire le Hero ennemi au plus haut Tough (un seul si égalité)."},{"d6":4,"nom":"Assassinate","texte":"Détruire le Hero ennemi le plus cher (un seul si égalité)."},{"d6":5,"nom":"Murder","texte":"Détruire le Hero ennemi le moins cher (un seul si égalité)."},{"d6":6,"nom":"Dispatch","texte":"Détruire un Hero ennemi et son unité."}]}]},"terrain":{"titre":"Terrain","source":"GF - Advanced Rulebook v3.6.0","pages":[29,32],"version_regles":"GF 3.6","note":"Peu utilisé selon Adrien : optionnel, décoché par défaut.","placements":[{"d6":1,"id":"random","nom":"Random","texte":"On découpe la table en six carrés de 24\". Pour chaque décor, on tire au dé un carré et on le pose en son centre, puis on le déplace de 2D6\" vers le centre d'un autre carré tiré au dé, en s'arrêtant à plus de 6\" des autres décors. Un décor impossible à placer est retiré."},{"d6":2,"id":"alternating-free","nom":"Alternating (Free)","texte":"Roll-off, puis on place un décor chacun à tour de rôle en commençant par le gagnant, à plus de 6\" des autres décors. Un décor impossible à placer est retiré."},{"d6":3,"id":"alternating-restricted","nom":"Alternating (Restricted)","texte":"Comme Alternating (Free), avec une contrainte tirée au D6."},{"d6":4,"id":"full-table","nom":"Full Table","texte":"Le gagnant du roll-off place tous les décors, à plus de 6\" les uns des autres et des bords. Le perdant choisit ensuite son côté de déploiement."},{"d6":5,"id":"two-halves","nom":"Two Halves","texte":"Le gagnant du roll-off trace une ligne d'un coin au coin opposé et choisit sa moitié. Chacun place ensuite un décor à tour de rôle dans sa moitié, à plus de 6\" des autres décors et des bords."},{"d6":6,"id":"six-squares","nom":"Six Squares","texte":"On découpe la table en six carrés de 24\". Roll-off, puis chacun place à tour de rôle un décor dans un carré tiré au dé, à plus de 6\" des autres décors. Un décor impossible à placer est retiré."}],"nombre_decors":"Prendre 15 décors ou plus.","restrictions":[{"d6":1,"texte":"Aucun décor à 12\" ou moins du centre."},{"d6":2,"texte":"Aucun décor à 12\" ou moins des bords."},{"d6":3,"texte":"Le premier décor va au centre ; les autres à plus de 12\" de lui."},{"d6":4,"texte":"Le premier décor va au centre ; les autres à 9\" ou moins d'un décor déjà posé."},{"d6":5,"texte":"Les 4 premiers décors vont chacun à 12\" ou moins d'un coin différent ; le reste n'importe où."},{"d6":6,"texte":"Les 4 premiers décors vont chacun dans un quart de table différent ; le reste n'importe où."}],"planetes":[{"id":"generic","nom":"Generic","base":["2 Barricades","2 Large Forests ou Large Fields","5 Large Sight Blockers"],"table":[{"2d6":2,"nom":"Large Hill","regle":""},{"2d6":3,"nom":"Large Hill","regle":""},{"2d6":4,"nom":"Large Ruins","regle":""},{"2d6":5,"nom":"Large Field","regle":""},{"2d6":6,"nom":"Barricade","regle":""},{"2d6":7,"nom":"Barricade","regle":""},{"2d6":8,"nom":"Barricade","regle":""},{"2d6":9,"nom":"Large Forest","regle":""},{"2d6":10,"nom":"Large Sight Blocker","regle":""},{"2d6":11,"nom":"Large Lake","regle":""},{"2d6":12,"nom":"Large Lake","regle":""}],"apres":"Une fois le terrain posé : roll-off, puis chaque joueur désigne à tour de rôle D3 décors qui comptent comme Dangerous."},{"id":"hospitable","nom":"Hospitable","base":["2 Walls ou Fences","2 Hills ou Plantations","5 Forests ou Large Buildings"],"table":[{"2d6":2,"nom":"Deep River ou Lake","regle":"Impassable"},{"2d6":3,"nom":"Shallow River ou Stream","regle":"Difficult ; un pont de 3-6\" possible par tranche de 24\""},{"2d6":4,"nom":"Tall Crops Field","regle":"Difficult, Cover"},{"2d6":5,"nom":"Ruins ou Debris","regle":"Cover, Unstable"},{"2d6":6,"nom":"Forest ou Plantation","regle":"Difficult, Cover, Dense"},{"2d6":7,"nom":"Hill, Forest ou Field","regle":"voir les autres lignes"},{"2d6":8,"nom":"Hill","regle":"Cover, Steep"},{"2d6":9,"nom":"Wall ou Fence","regle":"Cover, Difficult pour le traverser"},{"2d6":10,"nom":"One Large Building","regle":"Impassable, Sight Blocking"},{"2d6":11,"nom":"Group of Small Buildings","regle":"Impassable, Sight Blocking"},{"2d6":12,"nom":"Steep Hill","regle":"Cover, Steep, Unstable"}]},{"id":"wasteland","nom":"Wasteland","base":["2 Groups of Small Dunes","2 Large Rocks ou Craters","5 Large Buildings ou Toxic Smog"],"table":[{"2d6":2,"nom":"Toxic River","regle":"Difficult, Dangerous ; ponts possibles"},{"2d6":3,"nom":"Sludge Stream ou Canal","regle":"Dangerous ; ponts possibles"},{"2d6":4,"nom":"Sludge Field","regle":"Difficult"},{"2d6":5,"nom":"Ruins ou Debris","regle":"Cover, Unstable"},{"2d6":6,"nom":"Large Rock ou 2-3 Small Rocks","regle":"Impassable, Sight Blocking"},{"2d6":7,"nom":"Group of Small Dunes","regle":"Cover, Steep"},{"2d6":8,"nom":"Crater","regle":"Cover"},{"2d6":9,"nom":"Toxic Smog","regle":"Cover, Dangerous, Dense"},{"2d6":10,"nom":"Large Building","regle":"Impassable, Sight Blocking"},{"2d6":11,"nom":"Mine Field","regle":"Dangerous"},{"2d6":12,"nom":"Group of Small Buildings","regle":"Impassable, Sight Blocking"}]},{"id":"death","nom":"Death","base":["2 Overgrown Ruins","2 Deadly Vegetation ou Hills","5 Dense Vegetation ou Steep Hills"],"table":[{"2d6":2,"nom":"Death Marsh","regle":"Difficult, Dangerous"},{"2d6":3,"nom":"Crumbly Rock","regle":"Difficult"},{"2d6":4,"nom":"Overgrown Ruins","regle":"Difficult, Cover"},{"2d6":5,"nom":"Deadly Vegetation","regle":"Difficult, Cover, Dangerous"},{"2d6":6,"nom":"Dense Vegetation","regle":"Difficult, Cover, Dense"},{"2d6":7,"nom":"Dense Vegetation ou Hill","regle":"voir les autres lignes"},{"2d6":8,"nom":"Hill","regle":"Cover, Steep"},{"2d6":9,"nom":"Group of Small Buildings","regle":"Impassable, Sight Blocking"},{"2d6":10,"nom":"Steep Hill","regle":"Cover, Steep, Unstable"},{"2d6":11,"nom":"Beast Lair","regle":"Dangerous"},{"2d6":12,"nom":"Quicksand","regle":"Unstable"}]}],"planete_regle":"9 décors de base, puis 4D3 décors en plus, chacun tiré au 2D6.","terrain_armee":{"texte":"Chaque joueur tire un Battle Terrain et un Relic Terrain, puis garde l'un des deux en secret. Le décor fait 2\" à 4\" de côté et de haut, compte comme Impassable et Sight Blocking, et se pose pendant le déploiement comme une unité, pas à 6\" ou moins d'un objectif ni des bords.","battle":[{"d6":1,"nom":"Army Banner","texte":"Une unité amie qui s'active à 6\" gagne +2\" en Advance et +4\" en Rush ou Charge."},{"d6":2,"nom":"Battle Forge","texte":"Une unité amie qui s'active à 6\" gagne +1 pour toucher au tir."},{"d6":3,"nom":"Defensive Barrier","texte":"La zone à 6\" compte comme Difficult pour les ennemis."},{"d6":4,"nom":"Icon of War","texte":"Une unité amie qui s'active à 12\" gagne +1 pour toucher en mêlée quand elle charge."},{"d6":5,"nom":"Protective Dome","texte":"La zone à 6\" compte comme Cover pour les unités amies."},{"d6":6,"nom":"Watch Tower","texte":"La zone à 6\" compte comme Dangerous pour les ennemis."}],"relic":[{"d6":1,"nom":"Arcane Pillars","texte":"Deux pièces à 12\" l'une de l'autre ; une unité ennemie qui finit son activation sur la ligne entre elles prend D3 blessures."},{"d6":2,"nom":"Enchanted Shrine","texte":"Un Caster ami qui s'active à 6\" gagne 1 spell token."},{"d6":3,"nom":"Faction Relic","texte":"Une unité amie à 12\" gagne +1 à ses tests de Morale."},{"d6":4,"nom":"Healing Well","texte":"Une unité amie activée à 6\" peut récupérer D3 figurines ou blessures."},{"d6":5,"nom":"Magic Armory","texte":"Une unité amie à 6\" qui prend des touches gagne +1 en Défense."},{"d6":6,"nom":"Twin Jumpgates","texte":"Deux pièces à 24\" l'une de l'autre ; une unité amie qui finit son activation à 3\" de l'une peut être replacée à 3\" de l'autre."}]},"solid_buildings":"Option de règles (p.33) : les bâtiments pleins peuvent accueillir des unités et être détruits."},"effets":{"titre":"Battlefield Effects","source":"GF - Advanced Rulebook v3.6.0","pages":[38,41],"version_regles":"GF 3.6","note":"Optionnel, décoché par défaut (choix d'Adrien, 27/11/2026).","conditions":{"tirage":"D3 : 1-2 aucune, 3-4 Geological, 5-6 Mysterious ; puis un D6.","page":38,"geological":[{"d6":1,"nom":"Earthquake","texte":"Toute la table compte comme Dangerous. Les décors déjà Dangerous blessent sur 1-2."},{"d6":2,"nom":"Heavy Storm","texte":"Toute la table compte comme Cover. Dans un décor déjà Cover, les unités ont +2 en Défense."},{"d6":3,"nom":"Muddy Terrain","texte":"Toute la table compte comme Difficult. Dans un décor déjà Difficult, on ne bouge pas de plus de 4\"."},{"d6":4,"nom":"Smell of Death","texte":"-1 aux tests de Morale."},{"d6":5,"nom":"Zero Gravity","texte":"Les unités doivent bouger de D3\" de plus en ligne droite en Advance, et de 2D6\" de plus en ligne droite en Rush ou Charge."},{"d6":6,"nom":"Dark Skies","texte":"On lance 2D6 avant la partie : toutes les armes de tir perdent autant de pouces de portée (3\" minimum)."}],"mysterious":[{"d6":1,"nom":"Damnation","texte":"Au début de chaque round, chaque joueur doit sacrifier D3 blessures sur une de ses unités. S'il refuse, toutes ses unités ont -1 pour toucher, en Défense et en Morale ce round."},{"d6":2,"nom":"Arcane Power","texte":"+1 pour lancer les sorts. Sur un 1 non modifié, le lanceur prend D3 blessures."},{"d6":3,"nom":"Inspiration","texte":"+1 aux tests de Morale."},{"d6":4,"nom":"Deadly Vortex","texte":"Quand une unité s'active, on lance un dé : sur 1, elle prend D3 blessures."},{"d6":5,"nom":"Mystical Fog","texte":"Quand une unité prend une blessure, on lance un dé : sur 6, elle l'ignore."},{"d6":6,"nom":"Sinister Echoes","texte":"Une unité qui devient Shaken prend D3 blessures. Une unité Routed après une mêlée perdue inflige D3 blessures à chaque unité amie à 6\"."}]},"decors":{"texte":"La première fois qu'une unité entre dans un décor, on lance un dé ; l'effet dure toute la partie.","page":39,"table":[{"d6":"1-2","nom":"Regular Terrain","texte":"Pas d'effet."},{"d6":3,"nom":"Alien Infestation","texte":"Une unité qui s'y active ou le traverse prend D3 blessures."},{"d6":4,"nom":"Deadly Spores","texte":"Une unité qui s'y active ou le traverse prend 2D3 touches."},{"d6":5,"nom":"Psychic Vigor","texte":"Les unités à l'intérieur ont +1 pour toucher au tir."},{"d6":6,"nom":"Barbed Wire","texte":"Les unités qui chargent dedans ont -1 pour toucher."}]},"objectifs":{"texte":"La première fois qu'une unité prend un objectif, on lance un dé ; l'effet dure toute la partie.","page":39,"table":[{"d6":"1-2","nom":"Regular Objective","texte":"Pas d'effet."},{"d6":3,"nom":"Booby Traps","texte":"Les unités à 3\" ou moins comptent comme dans un décor Dangerous."},{"d6":4,"nom":"Gravity Field","texte":"Les unités à 3\" ou moins comptent comme dans un décor Difficult."},{"d6":5,"nom":"Defensive Barrier","texte":"Tirer sur une cible à 3\" ou moins de l'objectif donne -1 pour toucher."},{"d6":6,"nom":"Holy Monument","texte":"Les unités à 3\" ou moins ont +1 pour toucher en mêlée."}]},"evenements":{"texte":"Au début de chaque round, on lance un dé : sur 5+, un événement a lieu. On lance alors deux dés l'un après l'autre : le premier donne la dizaine, le second l'unité (11 à 66). Si l'événement vise une unité au hasard, on tire d'abord l'armée, puis l'unité.","pages":[40,41],"table":[{"d66":11,"nom":"Monstrous Spawn","texte":"Une unité au hasard prend 2D3 touches."},{"d66":12,"nom":"Low Supplies","texte":"D3 unités au hasard ne peuvent plus tirer jusqu'à la fin de la partie."},{"d66":13,"nom":"Broken Morale","texte":"Toutes les unités d'une armée au hasard ont -1 en Morale jusqu'à la fin de la partie."},{"d66":14,"nom":"Surprise Attack","texte":"Une unité au hasard dans un décor devient Shaken."},{"d66":15,"nom":"Chipped Weapons","texte":"D3 unités au hasard ne peuvent pas frapper en mêlée ce round."},{"d66":16,"nom":"Mutated Beast","texte":"Une unité au hasard prend D3 blessures."},{"d66":21,"nom":"Psychic Anomaly","texte":"Un marqueur au centre d'un quart de table au hasard : toute unité qui bouge à 3\" ou moins prend 2D3 touches."},{"d66":22,"nom":"Carnivorous Fauna","texte":"Jusqu'à la fin, une unité qui entre dans un décor lance un dé : sur 1, test de Dangerous Terrain."},{"d66":23,"nom":"Toxic Fumes","texte":"Toutes les unités d'un quart de table au hasard prennent 2D3 touches."},{"d66":24,"nom":"Heavy Fog","texte":"-1 pour toucher au tir pour tout le monde ce round."},{"d66":25,"nom":"The End is Nigh","texte":"Toutes les unités ratent tous leurs tests de Morale ce round."},{"d66":26,"nom":"Havoc God's Playthings","texte":"Les unités d'un quart de table au hasard comptent comme Fatigued ce round."},{"d66":31,"nom":"The Walking Dead","texte":"Un marqueur Zombie Horde (Def 6+, Tough(12)) au centre d'un quart au hasard ; à la fin de chaque round, il avance de D6+6\" vers l'unité la plus proche. À 3\" ou moins : Dangerous."},{"d66":32,"nom":"Crazed Sniper","texte":"Un sniper sur le décor le plus haut avec le plus de vue ; à la fin de chaque round, l'unité la plus proche en vue prend D3 blessures."},{"d66":33,"nom":"Alien Plague","texte":"Un marqueur Alien Swarm au centre d'un quart au hasard ; à la fin de chaque round, il avance de D6+6\" vers l'unité la plus proche. À 3\" ou moins : Difficult."},{"d66":34,"nom":"Havoc Nuisance","texte":"Un marqueur Havoc Spawn (Def 4+, Tough(6)) au centre d'un quart au hasard ; à la fin de chaque round, un joueur au hasard peut le déplacer de D6+6\". À 3\" ou moins : Dangerous, qui blesse sur 1-2."},{"d66":35,"nom":"Ancient Defense System","texte":"Un Ancient Robot au centre d'un quart au hasard ; à la fin de chaque round, l'unité la plus proche en vue à 12\" ou moins prend D3 blessures."},{"d66":36,"nom":"Rebel Uprising","texte":"Un marqueur Rebel Squad (Def 5+, Tough(6)) au centre d'un quart au hasard ; à la fin de chaque round, un joueur au hasard peut le déplacer de D6+6\", puis l'unité la plus proche en vue prend 2D3 touches."},{"d66":41,"nom":"Grave Miscalculation","texte":"Ce round, la première unité qui fait un ou plusieurs 1 pour toucher au tir prend D3 touches par 1."},{"d66":42,"nom":"Berserker","texte":"Ce round, la première fois qu'une unité fait un ou plusieurs 6 pour toucher en mêlée, la cible prend 1 blessure par 6."},{"d66":43,"nom":"Rigged to Blow","texte":"Un joueur au hasard note un décor en secret : la première unité qui y entre prend 2D3 touches."},{"d66":44,"nom":"Panic Attack","texte":"Ce round, la première unité qui fait 1 à un test de Morale est Routed."},{"d66":45,"nom":"Suppressive Fire","texte":"Ce round, la première fois qu'une unité fait un ou plusieurs 6 pour toucher au tir, la cible fait un test de Morale avec -1 par 6."},{"d66":46,"nom":"From Bad to Worse","texte":"Ce round, la première fois qu'une unité fait un ou plusieurs 1 pour toucher en mêlée, chaque 1 compte comme une blessure de plus pour savoir qui gagne la mêlée."},{"d66":51,"nom":"Fighting Vigour","texte":"Les unités d'un quart de table au hasard ont +1 pour toucher au tir ce round."},{"d66":52,"nom":"Gravitational Shift","texte":"Les unités à 18\" ou moins du centre gagnent +1\" en Advance et +2\" en Rush ou Charge ce round."},{"d66":53,"nom":"Godly Blessing","texte":"Toutes les unités ont AP(+1) en mêlée ce round."},{"d66":54,"nom":"Land of the Brave","texte":"Les unités d'un quart de table au hasard réussissent tous leurs tests de Morale ce round."},{"d66":55,"nom":"Get back in the Fight!","texte":"Les unités à 18\" ou moins d'un coin peuvent tout de suite bouger de 6\" au plus."},{"d66":56,"nom":"Shimmering Mist","texte":"Les unités d'un quart de table au hasard comptent comme à couvert jusqu'à la fin de la partie."},{"d66":61,"nom":"Flash Grenades","texte":"Une armée au hasard : les ennemis ont -1 pour toucher en mêlée contre elle ce round."},{"d66":62,"nom":"Suppressing Fire","texte":"Une unité au hasard double ses attaques de tir ce round."},{"d66":63,"nom":"War Shout","texte":"Une unité Shaken au hasard n'est plus Shaken."},{"d66":64,"nom":"Covered in Blood","texte":"Une unité au hasard : les ennemis à 6\" ou moins ont -1 en Morale jusqu'à la fin de la partie."},{"d66":65,"nom":"Anti-Grav Boots","texte":"Une unité au hasard gagne +D3\" en Advance et +2D3\" en Rush ou Charge jusqu'à la fin de la partie."},{"d66":66,"nom":"Deep Rage","texte":"Une unité au hasard a +1 pour toucher en mêlée ce round."}]}},"complets":{"titre":"Scénarios complets","sources":[{"id":"tog","nom":"TOG 1","texte":"Tournoi TOG 1 (12/09/2026), PDF envoyé par Adrien le 27/11/2026.","regles_communes":["Le gagnant du jet en opposition choisit sa zone (A ou B), déploie en premier et a l'initiative au premier tour.","Les objectifs sont pris à la fin du tour, jamais pendant : une unité (ou une partie) à 3\" ou moins. Si les deux camps peuvent le prendre, il reste ou redevient neutre.","Seuls les points de scénario font gagner ; détruire l'adversaire ne rapporte rien de plus.","Barème du tournoi : victoire 3 points, nul 1, défaite 0 ; les points de scénario départagent."]}],"scenarios":[{"id":"tog-1","source":"tog","numero":1,"nom":"Cette zone est à nous !","rounds":4,"score":"fin","zones":{"A":[[[0,0],[72,0],[72,24],[60,24],[60,12],[0,12]]],"B":[[[0,24],[12,24],[12,36],[72,36],[72,48],[0,48]]]},"objectifs":[{"x":18,"y":24},{"x":36,"y":24},{"x":54,"y":24}],"mise_en_place":["3 objectifs fixes sur une ligne à 24\" du bord de A, à 18\", 36\" et 54\" du bord gauche (18\" entre eux)."],"regles":["Les objectifs se prennent pendant toute la partie, mais on ne compte qu'à la fin du tour 4."],"score_texte":["Fin du tour 4 : 2 points par objectif contrôlé.","+2 points pour celui qui contrôle plus d'objectifs que l'adversaire."],"victoire":"Le joueur qui a le plus de points de scénario à la fin du tour 4 gagne."},{"id":"tog-2","source":"tog","numero":2,"nom":"Attrape !","rounds":4,"score":"fin","zones":{"A":[[[0,0],[36,0],[0,24]],[[36,0],[72,0],[72,24]]],"B":[[[0,24],[0,48],[36,48]],[[72,24],[72,48],[36,48]]]},"objectifs":[],"mise_en_place":["Avant le déploiement et le choix des zones : les joueurs placent 3 objectifs à plus de 9\" les uns des autres et hors des zones de déploiement.","Ensuite, la partie commence normalement (choix de la zone, etc.)."],"regles":["Un objectif pris est emporté par l'unité qui l'a pris (si plusieurs unités du même joueur le prennent, on choisit laquelle).","L'unité le garde jusqu'à être détruite ou Shaken ; il tombe alors à 1\" d'elle, placé par le joueur qui l'a détruite ou rendue Shaken.","Un objectif ne peut pas passer à une autre unité amie."],"score_texte":["Fin du tour 4 : 2 points par objectif en sa possession.","+2 points pour celui qui en a plus que l'adversaire."],"victoire":"Le joueur qui a le plus de points de scénario à la fin du tour 4 gagne."},{"id":"tog-3","source":"tog","numero":3,"nom":"Largage de ravitaillements","rounds":4,"score":"progressif","zones":{"A":[[[0,0],[24,0],[24,12],[0,12]],[[48,36],[72,36],[72,48],[48,48]]],"B":[[[48,0],[72,0],[72,12],[48,12]],[[0,36],[24,36],[24,48],[0,48]]]},"objectifs":[{"x":36,"y":24,"nom":"A"},{"x":12,"y":24,"nom":"B"},{"x":60,"y":24,"nom":"C"},{"x":36,"y":9,"nom":"D"},{"x":36,"y":39,"nom":"E"}],"mise_en_place":["Zones en diagonale (modification d'Adrien du 27/11/2026) : A en haut à gauche et en bas à droite, B en haut à droite et en bas à gauche, 24\" x 12\" chacune.","5 objectifs : A au centre ; B et C sur la ligne du milieu à 12\" des petits bords ; E à 15\" sous A (9\" du bord) ; D en face, au-dessus de A (position lue sur le schéma)."],"regles":["Tour 1 : l'objectif A est actif.","Au début des tours 2, 3 et 4 (avant les Ambush), on active un nouvel objectif au dé : 1 = B, 2 = C, 3 = D, 4 = E ; on relance sur 5-6 ou sur un objectif déjà actif (règle validée par Adrien).","Un des cinq objectifs ne s'active jamais."],"score_texte":["Chaque objectif rapporte, à chaque tour, le numéro du tour où il s'est activé : A 1 point par tour, le 2e 2 points par tour, le 3e 3 points, le 4e 4 points, au joueur qui le contrôle."],"victoire":"Le joueur qui a le plus de points de scénario à la fin du tour 4 gagne.","tirage_objectifs":{"tours":[2,3,4],"de":{"1":"B","2":"C","3":"D","4":"E"}}}]}};
+const S = window.Scenarios;
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// Lien retour : la page publique est dans opr-coach/scenarios/, la copie locale à côté de consultation.html.
+if (location.protocol !== "file:") document.getElementById("retour").href = "../";
+
+const NOMS = {
+  famille: Object.fromEntries(D.deploiements.familles.map((f) => [f.id, f.nom])),
+  type: Object.fromEntries(D.missions.types.map((t) => [t.id, t.nom])),
+  score: { fin: "Score à la fin", progressif: "Score progressif" },
+  armees: { "egales": "Armées égales", "attaquant-25": "Attaquant +25 % de points" },
+};
+const zoneDe = (id) => D.deploiements.zones.find((z) => z.id === id);
+const missionDe = (id) => D.missions.missions.find((m) => m.id === id);
+const completDe = (id) => D.complets.scenarios.find((s) => s.id === id);
+const sourceDe = (id) => D.complets.sources.find((s) => s.id === id);
+
+// ---------- État ----------
+const etat = {
+  onglet: "generateur",
+  filtres: S.filtresParDefaut(D),
+  options: {
+    side: { actif: false, mode: "aleatoire", selection: "aleatoire", categories: D.sideMissions.categories.map((c) => c.id) },
+    terrain: { actif: false, placement: "aleatoire", planete: "aleatoire", armee: false },
+    effets: { actif: false, condition: "aleatoire", decors: false, objectifs: false, evenements: false },
+  },
+  tirage: null,
+  garder: [],
+};
+try {
+  const m = JSON.parse(localStorage.getItem("opr-scenarios-reglages") || "null");
+  if (m && m.filtres && m.options) { etat.filtres = Object.assign(etat.filtres, m.filtres); etat.options = Object.assign(etat.options, m.options); }
+} catch (e) { /* navigation privée : on garde les réglages par défaut */ }
+function memoriser() {
+  try { localStorage.setItem("opr-scenarios-reglages", JSON.stringify({ filtres: etat.filtres, options: etat.options })); } catch (e) { /* sans importance */ }
+}
+function lireAdresse() {
+  const m = location.hash.match(/t=([A-Za-z0-9_-]+)/);
+  if (!m) return;
+  try { etat.tirage = S.decoder(m[1]); } catch (e) { etat.tirage = null; }
+}
+function ecrireAdresse() {
+  if (!etat.tirage) return;
+  history.replaceState(null, "", "#t=" + S.encoder(etat.tirage));
+}
+
+// ---------- Plan ----------
+function pointDansPoly(x, y, p) {
+  let dedans = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const [xi, yi] = p[i], [xj, yj] = p[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) dedans = !dedans;
+  }
+  return dedans;
+}
+function distSegment(x, y, [x1, y1], [x2, y2]) {
+  const dx = x2 - x1, dy = y2 - y1, l = dx * dx + dy * dy;
+  const t = l ? Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / l)) : 0;
+  return Math.hypot(x - (x1 + t * dx), y - (y1 + t * dy));
+}
+// Point le plus « au milieu » du polygone, pour y écrire la lettre.
+function centreEtiquette(p) {
+  let best = null, bd = -1;
+  const pas = 0.5;
+  for (let x = pas; x < 72; x += pas) for (let y = pas; y < 48; y += pas) {
+    if (!pointDansPoly(x, y, p)) continue;
+    let d = Infinity;
+    for (let i = 0; i < p.length; i++) d = Math.min(d, distSegment(x, y, p[i], p[(i + 1) % p.length]));
+    if (d > bd) { bd = d; best = [x, y]; }
+  }
+  return best ? [best[0], best[1], bd] : [p[0][0], p[0][1], 3];
+}
+function svgPlan(pl, opts) {
+  opts = opts || {};
+  let s = `<svg class="plan" viewBox="-0.5 -0.5 73 49" role="img" aria-label="Plan de table 72 x 48 pouces">`;
+  s += `<rect x="0" y="0" width="72" height="48" fill="var(--table)"/>`;
+  for (let x = 6; x < 72; x += 6) s += `<line x1="${x}" y1="0" x2="${x}" y2="48" stroke="var(--grille)" stroke-width=".25"/>`;
+  for (let y = 6; y < 48; y += 6) s += `<line x1="0" y1="${y}" x2="72" y2="${y}" stroke="var(--grille)" stroke-width=".25"/>`;
+  const zone = (polys, lettre, fond, trait) => polys.map((p) => {
+    const [cx, cy, marge] = centreEtiquette(p);
+    const taille = Math.min(opts.petit ? 6 : 4.2, marge * 1.5);
+    return `<polygon points="${p.map((q) => q.join(",")).join(" ")}" fill="${fond}" stroke="${trait}" stroke-width=".35" stroke-linejoin="round"/>` +
+      `<text x="${cx}" y="${cy}" font-size="${taille.toFixed(2)}" font-weight="700" fill="${trait}" text-anchor="middle" dominant-baseline="central">${lettre}</text>`;
+  }).join("");
+  s += zone(pl.A, "A", "var(--zone-a)", "var(--zone-a-trait)") + zone(pl.B, "B", "var(--zone-b)", "var(--zone-b-trait)");
+  for (const sp of pl.special) {
+    const couleur = sp.camp === "A" ? "var(--zone-a-trait)" : sp.camp === "D" ? "var(--zone-b-trait)" : "var(--doux)";
+    if (sp.forme === "bord") {
+      const l = sp.largeur;
+      s += `<rect x="${l / 2}" y="${l / 2}" width="${72 - l}" height="${48 - l}" fill="none" stroke="${couleur}" stroke-opacity=".28" stroke-width="${l}"/>`;
+      s += `<text x="36" y="${l / 2}" font-size="2.6" fill="${couleur}" text-anchor="middle" dominant-baseline="central">${esc(sp.texte)}</text>`;
+    } else if (sp.forme === "cercle") {
+      s += `<circle cx="${sp.cx}" cy="${sp.cy}" r="${sp.r}" fill="${couleur}" fill-opacity=".18" stroke="${couleur}" stroke-width=".4" stroke-dasharray="1.2 .8"/>`;
+      s += `<text x="${sp.cx}" y="${sp.cy}" font-size="2.4" fill="${couleur}" text-anchor="middle" dominant-baseline="central">${esc(sp.texte)}</text>`;
+    }
+  }
+  for (const o of pl.objectifs) {
+    s += `<circle cx="${o.x}" cy="${o.y}" r="1.9" fill="var(--obj)" stroke="var(--table)" stroke-width=".4"/>`;
+    if (o.nom) s += `<text x="${o.x}" y="${o.y}" font-size="2.2" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central">${esc(o.nom)}</text>`;
+  }
+  s += `<rect x="0" y="0" width="72" height="48" fill="none" stroke="var(--texte)" stroke-width=".5"/>`;
+  return s + "</svg>";
+}
+
+// ---------- Filtres ----------
+function caseFiltre(groupe, valeur, texte, note) {
+  const coche = etat.filtres[groupe].includes(valeur);
+  return `<label><input type="checkbox" data-filtre="${groupe}" value="${esc(valeur)}"${coche ? " checked" : ""}> ${esc(texte)}${note ? ` <small>${esc(note)}</small>` : ""}</label>`;
+}
+function choix(chemin, valeur, options) {
+  return `<select data-option="${chemin}">${options.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(valeur) ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
+}
+function caseOption(chemin, valeur, texte) {
+  return `<label><input type="checkbox" data-option="${chemin}"${valeur ? " checked" : ""}> ${esc(texte)}</label>`;
+}
+function htmlFiltres() {
+  const f = etat.filtres, o = etat.options;
+  const nb = S.combinaisons(D, f).length;
+  let h = `<aside class="filtres">`;
+  h += `<h3>Sources</h3>` + caseFiltre("sources", "advanced", "Advanced Rulebook 3.6", "briques") +
+    D.complets.sources.map((s) => caseFiltre("sources", s.id, s.nom, `${D.complets.scenarios.filter((x) => x.source === s.id).length} scénarios`)).join("");
+  h += `<h3>Famille de déploiement</h3>` + D.deploiements.familles.map((x) => caseFiltre("familles", x.id, x.nom)).join("");
+  h += `<h3>Type de mission</h3>` + D.missions.types.map((x) => caseFiltre("types", x.id, x.nom)).join("");
+  h += `<h3>Score</h3>` + caseFiltre("scores", "fin", "À la fin") + caseFiltre("scores", "progressif", "Progressif (X VP au round X)");
+  h += `<h3>Durée</h3>` + caseFiltre("durees", 4, "4 rounds") + caseFiltre("durees", 6, "6 rounds");
+  h += `<h3>Armées</h3>` + caseFiltre("armees", "egales", "Égales") + caseFiltre("armees", "attaquant-25", "Attaquant +25 %");
+  h += `<h3>Façon de tirer</h3>` + `<select data-mode>${[["egal", "Chances égales entre tout ce qui est coché"], ["livre", "Comme le livre (dés D6)"]].map(([v, t]) => `<option value="${v}"${f.mode === v ? " selected" : ""}>${t}</option>`).join("")}</select>`;
+
+  const ouvert = o.side.actif || o.terrain.actif || o.effets.actif;
+  h += `<details${ouvert ? " open" : ""}><summary>Options (${[o.side.actif, o.terrain.actif, o.effets.actif].filter(Boolean).length} active${[o.side.actif, o.terrain.actif, o.effets.actif].filter(Boolean).length > 1 ? "s" : ""})</summary>`;
+  h += caseOption("side.actif", o.side.actif, "Side-missions");
+  if (o.side.actif) {
+    h += `<div class="bloc-option">Mode` + choix("side.mode", o.side.mode, [["aleatoire", "Au hasard (D3)"], ...D.sideMissions.modes.map((m) => [m.id, m.nom]), ["mad-aleatoire", "Mad Dash au hasard"], ...D.sideMissions.mad_dash.map((m) => [m.id, "Mad Dash : " + m.nom])]) +
+      `Sélection` + choix("side.selection", o.side.selection, [["aleatoire", "Au hasard (D3)"], ...D.sideMissions.selections.map((m) => [m.id, m.nom])]) +
+      `Catégories` + D.sideMissions.categories.map((c) => `<label><input type="checkbox" data-categorie="${c.id}"${o.side.categories.includes(c.id) ? " checked" : ""}> ${esc(c.nom)}</label>`).join("") + `</div>`;
+  }
+  h += caseOption("terrain.actif", o.terrain.actif, "Terrain");
+  if (o.terrain.actif) {
+    h += `<div class="bloc-option">Placement` + choix("terrain.placement", o.terrain.placement, [["aleatoire", "Au hasard (D6)"], ["aucun", "Aucun"], ...D.terrain.placements.map((p) => [p.id, p.nom])]) +
+      `Planète` + choix("terrain.planete", o.terrain.planete, [["aleatoire", "Au hasard"], ["aucune", "Aucune"], ...D.terrain.planetes.map((p) => [p.id, p.nom])]) +
+      caseOption("terrain.armee", o.terrain.armee, "Terrain d'armée") + `</div>`;
+  }
+  h += caseOption("effets.actif", o.effets.actif, "Battlefield Effects");
+  if (o.effets.actif) {
+    h += `<div class="bloc-option">Condition spéciale` + choix("effets.condition", o.effets.condition, [["aleatoire", "Au hasard (D3 puis D6)"], ["aucune", "Aucune"], ["geological", "Geological"], ["mysterious", "Mysterious"]]) +
+      caseOption("effets.decors", o.effets.decors, "Effets sur les décors") + caseOption("effets.objectifs", o.effets.objectifs, "Effets sur les objectifs") +
+      caseOption("effets.evenements", o.effets.evenements, "Événements aléatoires") + `</div>`;
+  }
+  h += `</details>`;
+  h += `<div class="compteur"><b>${nb}</b> combinaison${nb > 1 ? "s" : ""} possible${nb > 1 ? "s" : ""}</div>`;
+  h += `<button class="bouton large" data-action="tirer"${nb ? "" : " disabled"}>🎲 Tirer</button>`;
+  if (!nb) h += `<p class="refus" style="font-size:13px">Rien ne correspond : coche au moins une case de plus.</p>`;
+  return h + `</aside>`;
+}
+
+// ---------- Fiche ----------
+function boutons(morceau) {
+  const g = etat.garder.includes(morceau);
+  return `<button class="mini${g ? " garde" : ""}" data-garder="${morceau}" title="Garder au prochain tirage">${g ? "🔒 gardé" : "🔓 garder"}</button>` +
+    `<button class="mini" data-relancer="${morceau}" title="Relancer seulement ce morceau">🎲 relancer</button>`;
+}
+function liste(l) { return l && l.length ? `<ul>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""; }
+
+function htmlBase(t) {
+  const b = t.base;
+  let h = "";
+  if (b.complet) {
+    const s = completDe(b.complet), src = sourceDe(s.source);
+    h += `<h2>${esc(s.nom)}</h2><div class="pastilles"><span class="pastille">${esc(src.nom)} · scénario ${s.numero}</span><span class="pastille neutre">${NOMS.score[s.score]}</span><span class="pastille neutre">${s.rounds} rounds</span></div>`;
+    h += `<div class="deux"><div>${svgPlan(S.plan(D, b))}<div class="legende"><span class="la">Zone A (joueur 1)</span><span class="lb">Zone B (joueur 2)</span><span>Table 72" x 48", carreaux de 6"</span>${s.objectifs.length ? '<span class="lo">Objectifs</span>' : ""}</div></div><div>`;
+    h += `<div class="bloc-tete"><h3>Scénario <span class="titre-court">${esc(src.nom)}</span></h3>${boutons("complet")}</div>`;
+    h += `<p><b>Mise en place</b></p>${liste(s.mise_en_place)}<p><b>Règles</b></p>${liste(s.regles)}<p><b>Score</b></p>${liste(s.score_texte)}<p><b>Victoire.</b> ${esc(s.victoire)}</p></div></div>`;
+    h += `<div class="bloc"><h3 style="margin:0 0 4px;font-size:16px">Règles communes ${esc(src.nom)}</h3>${liste(src.regles_communes)}</div>`;
+    return h;
+  }
+  const m = missionDe(b.mission), z = b.zone ? zoneDe(b.zone) : null;
+  h += `<h2>${esc(m.nom)}${z ? ` · ${esc(z.nom)}` : ""}</h2><div class="pastilles"><span class="pastille">${NOMS.type[m.type]}</span>${z ? `<span class="pastille neutre">${NOMS.famille[z.famille]} ${z.d6}</span>` : `<span class="pastille neutre">Placement imposé</span>`}<span class="pastille neutre">${NOMS.score[m.score]}</span><span class="pastille neutre">${m.rounds} rounds</span><span class="pastille neutre">${NOMS.armees[m.armees]}</span></div>`;
+  h += `<div class="deux"><div>${svgPlan(S.plan(D, b))}<div class="legende">${z ? `<span class="la">Zone A</span><span class="lb">Zone B</span>` : `<span>Placement fixé par la mission</span>`}<span>Table 72" x 48", carreaux de 6"</span></div></div><div>`;
+  h += `<div class="bloc-tete"><h3>Déploiement <span class="titre-court">${z ? esc(z.nom) : "imposé"}</span></h3>${m.placement_impose ? "" : boutons("zone")}</div>`;
+  if (z) {
+    h += `<p>${esc(z.resume)}</p>`;
+    if (z.famille === "asymmetric") h += `<p class="muet">${esc(D.deploiements.regle_asymetrique)}</p>`;
+    h += `<p class="muet">Advanced Rulebook p.${z.page}.</p>`;
+  } else h += liste(m.mise_en_place);
+  h += `</div></div>`;
+  h += `<div class="bloc"><div class="bloc-tete"><h3>Mission <span class="titre-court">${esc(m.nom)}</span></h3>${boutons("mission")}</div>`;
+  h += `<p><b>Objectifs.</b> ${esc(m.objectifs)}</p>${liste(m.regles)}<p><b>Victoire.</b> ${esc(m.victoire)}</p>`;
+  if (m.armees === "attaquant-25") h += `<p><b>Armées.</b> L'attaquant a 25 % de points en plus que le défenseur.</p>`;
+  if (m.type === "attack-defend") h += `<p class="muet">Le gagnant du roll-off de déploiement choisit d'attaquer ou de défendre.</p>`;
+  if (z && m.mise_en_place) h += liste(m.mise_en_place);
+  h += `<p class="muet">Advanced Rulebook p.${m.page}.</p></div>`;
+  h += `<div class="bloc"><h3 style="margin:0 0 4px;font-size:16px">Mise en place commune</h3>${liste(D.missions.regles_communes.filter((r) => m.type === "attack-defend" || !r.startsWith("Attack & Defend")))}</div>`;
+  return h;
+}
+
+function htmlSide(r) {
+  const S2 = D.sideMissions;
+  let h = `<div class="bloc"><div class="bloc-tete"><h3>Side-missions</h3>${boutons("side")}</div>`;
+  if (r.refus) return h + `<p class="refus">${esc(r.refus)}</p></div>`;
+  if (r.madDash) return h + `<p><b>${esc(r.madDash.nom)}.</b> ${esc(r.madDash.texte)}</p>${liste(S2.regles_mad_dash)}</div>`;
+  h += `<p><b>${esc(r.mode.nom)}.</b> ${esc(r.mode.texte)}</p><p><b>${esc(r.selection.nom)}.</b> ${esc(r.selection.texte)}</p>`;
+  const ligne = (x) => `<li><b>${esc(x.nom)}</b> <span class="muet">(${esc(x.categorie)})</span> : ${esc(x.texte)}</li>`;
+  if (r.partagees) {
+    if (r.partagees.length) h += `<p><b>Partagées</b></p><ul>${r.partagees.map(ligne).join("")}</ul>`;
+    if (r.joueur1.length) h += `<p><b>Cachées, joueur 1</b></p><ul>${r.joueur1.map(ligne).join("")}</ul><p><b>Cachées, joueur 2</b></p><ul>${r.joueur2.map(ligne).join("")}</ul>`;
+    h += `<p class="muet">Les cachées se notent en secret : imprime la fiche et plie, ou retire-les avant de montrer l'écran.</p>`;
+  } else if (r.categories) {
+    const c = r.categories;
+    if (c.partagees.length) h += `<p><b>Catégories des partagées :</b> ${c.partagees.map(esc).join(", ")}</p>`;
+    if (c.joueur1.length) h += `<p><b>Catégories, joueur 1 :</b> ${c.joueur1.map(esc).join(", ")} · <b>joueur 2 :</b> ${c.joueur2.map(esc).join(", ")}</p>`;
+  }
+  if (r.mode.partagees) h += `<p class="muet">${esc(S2.choix_decouvert)}</p>`;
+  return h + liste(S2.regles) + `</div>`;
+}
+
+function htmlTerrain(r) {
+  let h = `<div class="bloc"><div class="bloc-tete"><h3>Terrain</h3>${boutons("terrain")}</div>`;
+  if (r.placement) h += `<p><b>Placement : ${esc(r.placement.nom)}.</b> ${esc(r.placement.texte)} ${esc(D.terrain.nombre_decors)}</p>`;
+  if (r.restriction) h += `<p><b>Contrainte (D6 = ${r.restriction.d6}) :</b> ${esc(r.restriction.texte)}</p>`;
+  if (r.planete) {
+    h += `<p><b>Planète ${esc(r.planete.nom)}.</b> Base : ${r.planete.base.map(esc).join(", ")}. Plus ${r.planete.supplements} décors tirés au 2D6 :</p><ul>` +
+      r.planete.decors.map((d) => `<li>${d.nombre} × ${esc(d.nom)}${d.regle ? ` <span class="muet">(${esc(d.regle)})</span>` : ""}</li>`).join("") + `</ul>`;
+    if (r.planete.apres) h += `<p>${esc(r.planete.apres)}</p>`;
+  }
+  if (r.armee) {
+    h += `<p><b>Terrain d'armée.</b> ${esc(D.terrain.terrain_armee.texte)}</p><ul>` + r.armee.map((a, i) =>
+      `<li>Joueur ${i + 1} : <b>${esc(a.battle.nom)}</b> (${esc(a.battle.texte)}) ou <b>${esc(a.relic.nom)}</b> (${esc(a.relic.texte)})</li>`).join("") + `</ul>`;
+  }
+  return h + `<p class="muet">Advanced Rulebook p.29 à 32.</p></div>`;
+}
+
+function htmlEffets(r) {
+  const E = D.effets;
+  let h = `<div class="bloc"><div class="bloc-tete"><h3>Battlefield Effects</h3>${boutons("effets")}</div>`;
+  if (r.condition) h += r.condition.aucune ? `<p><b>Condition spéciale :</b> aucune (D3 = 1-2).</p>` : `<p><b>Condition ${esc(r.condition.famille)} : ${esc(r.condition.nom)}.</b> ${esc(r.condition.texte)}</p>`;
+  const table = (bloc) => `<table class="t"><tr><th>D6</th><th>Effet</th></tr>${bloc.table.map((l) => `<tr><td>${l.d6}</td><td><b>${esc(l.nom)}</b> : ${esc(l.texte)}</td></tr>`).join("")}</table>`;
+  if (r.decors) h += `<p><b>Effets sur les décors.</b> ${esc(E.decors.texte)}</p>${table(E.decors)}`;
+  if (r.objectifs) h += `<p><b>Effets sur les objectifs.</b> ${esc(E.objectifs.texte)}</p>${table(E.objectifs)}`;
+  if (r.evenements) h += `<p><b>Événements aléatoires.</b> ${esc(E.evenements.texte)}</p><table class="t"><tr><th>Dés</th><th>Événement</th></tr>${E.evenements.table.map((l) => `<tr><td>${l.d66}</td><td><b>${esc(l.nom)}</b> : ${esc(l.texte)}</td></tr>`).join("")}</table>`;
+  return h + `<p class="muet">Advanced Rulebook p.38 à 41.</p></div>`;
+}
+
+function htmlFiche() {
+  const t = etat.tirage;
+  if (!t || !t.base) return `<div class="vide"><p style="font-size:17px;margin:0 0 6px">Choisis ce que tu veux dans les filtres, puis appuie sur <b>🎲 Tirer</b>.</p><p style="margin:0">Tout coché = pur aléatoire dans toute la bibliothèque.</p></div>`;
+  let h = `<div class="actions"><button class="bouton" data-action="tirer">🎲 Nouveau tirage</button><button class="bouton secondaire" data-action="imprimer">🖨 Imprimer</button><button class="bouton secondaire" data-action="lien">🔗 Copier le lien</button><span class="note" id="note-lien"></span></div>`;
+  h += `<article class="fiche">` + htmlBase(t);
+  if (t.side) h += htmlSide(t.side);
+  if (t.terrain) h += htmlTerrain(t.terrain);
+  if (t.effets) h += htmlEffets(t.effets);
+  h += `<p class="source">Règles : ${esc(D.deploiements.source)}${t.base.complet ? ", " + esc(sourceDe(completDe(t.base.complet).source).texte.replace(/\.$/, "")) : ""}. Générateur OPR Coach, tirage n° ${t.graine}.</p></article>`;
+  return h;
+}
+
+// ---------- Bibliothèque ----------
+function htmlBiblio() {
+  let h = `<div class="biblio">`;
+  h += `<p class="muet">Tout ce que le générateur peut tirer. Données relevées dans l'Advanced Rulebook 3.6.0 et les recueils de scénarios, validées par Adrien.</p>`;
+  h += `<h2>Zones de déploiement (18)</h2>`;
+  for (const f of D.deploiements.familles) {
+    h += `<h3>${esc(f.nom)} <span class="muet" style="font-weight:400;font-size:14px">${esc(f.texte)}</span></h3><div class="grille-zones">` +
+      D.deploiements.zones.filter((z) => z.famille === f.id).map((z) => `<div class="carte"><h4>${z.d6}. ${esc(z.nom)}</h4>${svgPlan({ A: z.A, B: z.B, objectifs: [], special: [] }, { petit: true })}<p>${esc(z.resume)}</p></div>`).join("") + `</div>`;
+  }
+  h += `<p class="muet">${esc(D.deploiements.regle_asymetrique)}</p>`;
+  h += `<h2>Missions (18)</h2><table class="t"><tr><th>Type</th><th>D6</th><th>Mission</th><th>Objectifs</th><th>Rounds</th><th>Victoire</th></tr>` +
+    D.missions.missions.map((m) => `<tr><td>${NOMS.type[m.type]}</td><td>${m.d6}</td><td><b>${esc(m.nom)}</b>${m.placement_impose ? "<br><span class='muet'>placement imposé</span>" : ""}</td><td>${esc(m.objectifs)}</td><td>${m.rounds}</td><td>${esc(m.victoire)}</td></tr>`).join("") + `</table>`;
+  for (const src of D.complets.sources) {
+    h += `<h2>${esc(src.nom)}</h2><p class="muet">${esc(src.texte)}</p><div class="grille-zones">` +
+      D.complets.scenarios.filter((s) => s.source === src.id).map((s) => `<div class="carte"><h4>${s.numero}. ${esc(s.nom)}</h4>${svgPlan(S.plan(D, { complet: s.id }), { petit: true })}<p>${NOMS.score[s.score]} · ${s.rounds} rounds</p></div>`).join("") + `</div>`;
+  }
+  h += `<h2>Side-missions (36)</h2><table class="t"><tr><th>Catégorie</th>${[1, 2, 3, 4, 5, 6].map((i) => `<th>${i}</th>`).join("")}</tr>` +
+    D.sideMissions.categories.map((c) => `<tr><td><b>${c.d6}. ${esc(c.nom)}</b></td>${c.missions.map((m) => `<td><b>${esc(m.nom)}</b><br>${esc(m.texte)}</td>`).join("")}</tr>`).join("") + `</table>`;
+  h += `<h2>Terrain</h2><table class="t"><tr><th>D6</th><th>Placement</th></tr>${D.terrain.placements.map((p) => `<tr><td>${p.d6}</td><td><b>${esc(p.nom)}</b> : ${esc(p.texte)}</td></tr>`).join("")}</table>`;
+  h += `<table class="t"><tr><th>2D6</th>${D.terrain.planetes.map((p) => `<th>${esc(p.nom)}</th>`).join("")}</tr>` +
+    [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((r) => `<tr><td>${r}</td>${D.terrain.planetes.map((p) => { const l = p.table.find((x) => x["2d6"] === r); return `<td>${esc(l.nom)}${l.regle ? `<br><span class="muet">${esc(l.regle)}</span>` : ""}</td>`; }).join("")}</tr>`).join("") + `</table>`;
+  h += `<h2>Battlefield Effects</h2><table class="t"><tr><th>D6</th><th>Geological</th><th>Mysterious</th></tr>` +
+    [0, 1, 2, 3, 4, 5].map((i) => `<tr><td>${i + 1}</td><td><b>${esc(D.effets.conditions.geological[i].nom)}</b> : ${esc(D.effets.conditions.geological[i].texte)}</td><td><b>${esc(D.effets.conditions.mysterious[i].nom)}</b> : ${esc(D.effets.conditions.mysterious[i].texte)}</td></tr>`).join("") + `</table>`;
+  h += `<table class="t"><tr><th>Dés</th><th>Événement</th></tr>${D.effets.evenements.table.map((l) => `<tr><td>${l.d66}</td><td><b>${esc(l.nom)}</b> : ${esc(l.texte)}</td></tr>`).join("")}</table>`;
+  return h + `</div>`;
+}
+
+// ---------- Rendu et actions ----------
+function rendre() {
+  document.querySelectorAll(".onglets a").forEach((a) => a.classList.toggle("actif", a.dataset.onglet === etat.onglet));
+  document.getElementById("page").innerHTML = etat.onglet === "biblio" ? htmlBiblio() : htmlFiltres() + `<section>${htmlFiche()}</section>`;
+}
+function nouvelleGraine() { return 1 + Math.floor(Math.random() * 2147483646); }
+function tirer(garder) {
+  etat.tirage = S.tirer(D, etat.filtres, etat.options, nouvelleGraine(), etat.tirage, garder);
+  ecrireAdresse();
+  rendre();
+  if (window.innerWidth <= 860) { const f = document.querySelector(".actions"); if (f) f.scrollIntoView({ behavior: "smooth" }); }
+}
+const MORCEAUX = ["zone", "mission", "complet", "side", "terrain", "effets"];
+
+document.addEventListener("change", (e) => {
+  const el = e.target;
+  if (el.dataset.filtre) {
+    const g = el.dataset.filtre, v = g === "durees" ? Number(el.value) : el.value;
+    const l = etat.filtres[g].filter((x) => x !== v);
+    if (el.checked) l.push(v);
+    etat.filtres[g] = l;
+  } else if (el.dataset.option) {
+    const [bloc, cle] = el.dataset.option.split(".");
+    etat.options[bloc][cle] = el.type === "checkbox" ? el.checked : el.value;
+  } else if (el.dataset.categorie) {
+    const l = etat.options.side.categories.filter((c) => c !== el.dataset.categorie);
+    if (el.checked) l.push(el.dataset.categorie);
+    etat.options.side.categories = l;
+  } else if (el.hasAttribute("data-mode")) etat.filtres.mode = el.value;
+  else return;
+  memoriser();
+  rendre();
+});
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-action],[data-garder],[data-relancer],[data-onglet]");
+  if (!el) return;
+  if (el.dataset.onglet) { e.preventDefault(); etat.onglet = el.dataset.onglet; rendre(); window.scrollTo(0, 0); return; }
+  if (el.dataset.garder) {
+    const m = el.dataset.garder;
+    etat.garder = etat.garder.includes(m) ? etat.garder.filter((x) => x !== m) : etat.garder.concat(m);
+    rendre();
+    return;
+  }
+  if (el.dataset.relancer) {
+    // On garde tout le reste, on ne relance que ce morceau.
+    tirer(MORCEAUX.filter((x) => x !== el.dataset.relancer));
+    return;
+  }
+  const a = el.dataset.action;
+  if (a === "tirer") tirer(etat.garder);
+  else if (a === "imprimer") window.print();
+  else if (a === "lien") {
+    const note = document.getElementById("note-lien");
+    const fait = () => { note.textContent = "Lien copié."; };
+    if (navigator.clipboard) navigator.clipboard.writeText(location.href).then(fait, () => { note.textContent = location.href; });
+    else note.textContent = location.href;
+  }
+});
+
+lireAdresse();
+rendre();
+</script>
+</body>
+</html>
